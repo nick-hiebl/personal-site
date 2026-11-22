@@ -3,7 +3,7 @@ import { inputBuffer, type InputBuffer } from '../core/input-buffer'
 import { randInt } from '../core/random'
 import { Vector } from '../core/Vector'
 
-import { BuildMenu } from './BuildMenu'
+import { BuildMenu, isRailOption, RAIL_OPTIONS, type BuildMenuOption } from './BuildMenu'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
 import { Seller } from './entities/Seller'
@@ -89,6 +89,7 @@ export class SurfaceCleanerGame extends GameInstance {
     buildMenuInput: InputBuffer
     escapeInput: InputBuffer
     mapInput: InputBuffer
+    rotateInput: InputBuffer
 
     constructor(canvas: HTMLCanvasElement) {
         super(canvas)
@@ -167,7 +168,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.clearedCells = 0
         this.lastMoney = 0
-        this.money = 0
+        this.money = 30
 
         this.store = new SurfaceCleanerStore()
         this.buildMenu = new BuildMenu()
@@ -175,6 +176,7 @@ export class SurfaceCleanerGame extends GameInstance {
         this.buildMenuInput = inputBuffer(() => this.onBuildPressed())
         this.escapeInput = inputBuffer(() => this.onEscPressed())
         this.mapInput = inputBuffer(() => this.onMapPressed())
+        this.rotateInput = inputBuffer(() => this.onRotatePressed())
     }
 
     onBuildPressed() {
@@ -188,6 +190,20 @@ export class SurfaceCleanerGame extends GameInstance {
 
     onMapPressed() {
         this.isMapOpen = !this.isMapOpen
+    }
+
+    onRotatePressed() {
+        const selected = this.buildMenu.state.selected
+        const railState = this.buildMenu.railState
+
+        if (isRailOption(selected) && railState) {
+            this.buildMenu.railState = {
+                up: railState.left,
+                right: railState.up,
+                down: railState.right,
+                left: railState.down,
+            }
+        }
     }
 
     getMouseTargetPos(mousePos = this.mousePos): Vector | undefined {
@@ -205,13 +221,24 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        if (!this.buildMenu.state.open || !this.buildMenu.state.selected) {
+        const selected = this.buildMenu.state.selected
+
+        if (!this.buildMenu.state.open || !selected) {
             return
         }
 
-        const { worldPos } = this.worldGrid.getBundleAndCell(targetPos)
+        const { worldPos, bundle } = this.worldGrid.getBundleAndCell(targetPos)
 
-        switch (this.buildMenu.state.selected) {
+        if (isRailOption(selected)) {
+            const railState = this.buildMenu.railState
+            if (railState) {
+                this.worldGrid.placeRailAt(bundle, railState)
+                console.log('Placed rail cell!', worldPos, bundle)
+            }
+            return
+        }
+
+        switch (selected) {
             // Robot can be placed even in conflicting space
             case 'robot':
                 break;
@@ -221,7 +248,7 @@ export class SurfaceCleanerGame extends GameInstance {
                 }
         }
 
-        switch (this.buildMenu.state.selected) {
+        switch (selected) {
             case 'robot':
                 if (this.money >= RobotSettings.cost) {
                     this.money -= RobotSettings.cost
@@ -260,6 +287,7 @@ export class SurfaceCleanerGame extends GameInstance {
         this.buildMenuInput(this.keys.get('KeyB') ?? false)
         this.escapeInput(this.keys.get('Escape') ?? false)
         this.mapInput(this.keys.get('KeyM') ?? false)
+        this.rotateInput(this.keys.get('KeyR') ?? false)
 
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
@@ -497,6 +525,12 @@ export class SurfaceCleanerGame extends GameInstance {
             this.ctx.fillRect(22, HEIGHT - 16 - 6, 20, -capacity)
         }
 
+        this.worldGrid.drawRailGrid(
+            this.ctx,
+            cameraTopLeft,
+            cameraTopLeft.add(CAMERA_OFFSET.scale(-2)),
+        )
+
         this.ctx.fillStyle = `#00000066`
         this.ctx.fillRect(6, 6, 230, 40)
 
@@ -518,32 +552,51 @@ export class SurfaceCleanerGame extends GameInstance {
         }
 
         const targetPos = this.getMouseTargetPos(this.mousePos)
-        if (targetPos && this.buildMenu.state.open && this.buildMenu.state.selected) {
-            const COSTS = {
+        const selected = this.buildMenu.state.selected
+        if (targetPos && this.buildMenu.state.open && selected) {
+            const COSTS: Partial<Record<BuildMenuOption, number>> = {
                 robot: RobotSettings.cost,
                 silo: SiloSettings.cost,
                 store: StoreSettings.cost,
             }
-            const cost = COSTS[this.buildMenu.state.selected]
+            const cost = COSTS[selected] ?? 0
             const canAfford = this.money >= cost
 
-            const { worldPos } = this.worldGrid.getBundleAndCell(targetPos)
-            const drawPos = worldPos.diff(cameraTopLeft)
+            const { bundleCenter, worldPos } = this.worldGrid.getBundleAndCell(targetPos)
 
-            const hasRoom = this.worldGrid.canPlaceAt(targetPos)
+            if (isRailOption(selected)) {
+                const railState = this.buildMenu.railState
 
-            this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
-            this.ctx.beginPath()
-            this.ctx.ellipse(
-                drawPos.x,
-                drawPos.y,
-                3,
-                3,
-                0,
-                0,
-                2 * Math.PI,
-            )
-            this.ctx.fill()
+                if (railState) {
+                    this.ctx.beginPath()
+                    this.ctx.strokeStyle = 'blue'
+                    this.ctx.lineWidth = 3
+                    this.worldGrid.drawRailGridCell(
+                        this.ctx,
+                        cameraTopLeft,
+                        bundleCenter,
+                        railState,
+                    )
+                    this.ctx.stroke()
+                }
+            } else {
+                const drawPos = worldPos.diff(cameraTopLeft)
+
+                const hasRoom = this.worldGrid.canPlaceAt(targetPos)
+
+                this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
+                this.ctx.beginPath()
+                this.ctx.ellipse(
+                    drawPos.x,
+                    drawPos.y,
+                    3,
+                    3,
+                    0,
+                    0,
+                    2 * Math.PI,
+                )
+                this.ctx.fill()
+            }
         }
     }
 }

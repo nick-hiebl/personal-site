@@ -2,7 +2,7 @@ import { Vector } from '../../core/Vector'
 
 import { Bundle } from './Bundle'
 import { BUNDLE_SIZE, CELL_SIZE, FILL_COLOR, FULL_WORLD_HEIGHT, FULL_WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants'
-import type { Cleared } from './types'
+import type { Cleared, RailState } from './types'
 
 type BundleCallback = (bundle: Cleared | Bundle, x: number, y: number) => void
 
@@ -65,6 +65,8 @@ export class WorldGrid {
     bundles: (Cleared | Bundle)[][]
     remainingBundles: number
 
+    railMap: (RailState | undefined)[][]
+
     /**
      * Key is 2d-array index corresponding to the bundle. Value is the owner id
      */
@@ -85,6 +87,10 @@ export class WorldGrid {
 
         this.bundles = bundles
         this.remainingBundles = remainingBundles
+
+        this.railMap = new Array(WORLD_HEIGHT)
+            .fill(0)
+            .map(() => new Array(WORLD_WIDTH).fill(undefined))
 
         this.assignments = new Map()
 
@@ -126,6 +132,66 @@ export class WorldGrid {
                 bundle.draw(ctx, topLeft, bottomRight)
             }
         })
+    }
+
+    drawRailGridCell(ctx: CanvasRenderingContext2D, topLeft: Vector, centerPos: Vector, railState: RailState): void {
+        const drawPos = centerPos.diff(topLeft)
+        
+        const drawRailLine = (offset: Vector, direction: 'in' | 'out') => {
+            ctx.moveTo(drawPos.x, drawPos.y)
+            const partial1 = drawPos.add(offset.scale(0.45))
+            ctx.lineTo(partial1.x, partial1.y)
+
+            const partial2 = drawPos.add(offset.scale(0.55))
+            ctx.moveTo(partial2.x, partial2.y)
+            const end = drawPos.add(offset)
+            ctx.lineTo(end.x, end.y)
+
+            const mid = drawPos.add(offset.scale(direction === 'in' ? 0.48 : 0.52))
+            const side1 = mid
+                .add(offset.perpendicular().scale(0.1))
+                .add(offset.scale(direction === 'in' ? 0.1 : -0.1))
+            const side2 = mid
+                .add(offset.perpendicular().scale(-0.1))
+                .add(offset.scale(direction === 'in' ? 0.1 : -0.1))
+            ctx.moveTo(side1.x, side1.y)
+            ctx.lineTo(mid.x, mid.y)
+            ctx.lineTo(side2.x, side2.y)
+        }
+
+        if (railState.up) {
+            drawRailLine(new Vector(0, -BUNDLE_SCALE / 2), railState.up)
+        }
+        if (railState.down) {
+            drawRailLine(new Vector(0, BUNDLE_SCALE / 2), railState.down)
+        }
+        if (railState.left) {
+            drawRailLine(new Vector(-BUNDLE_SCALE / 2, 0), railState.left)
+        }
+        if (railState.right) {
+            drawRailLine(new Vector(BUNDLE_SCALE / 2, 0), railState.right)
+        }
+    }
+
+    drawRailGrid(ctx: CanvasRenderingContext2D, topLeft: Vector, bottomRight: Vector): void {
+        ctx.strokeStyle = 'grey'
+        ctx.lineWidth = 3
+        ctx.beginPath()
+
+        this.forEachBundle(topLeft, bottomRight, (_, x, y) => {
+            const railState = this.railMap[y][x]
+
+            if (railState) {
+                this.drawRailGridCell(
+                    ctx,
+                    topLeft,
+                    new Vector(x, y).add(new Vector(0.5, 0.5)).scale(BUNDLE_SCALE),
+                    railState,
+                )
+            }
+        })
+
+        ctx.stroke()
     }
 
     clearCells(topLeft: Vector, bottomRight: Vector): number {
@@ -345,9 +411,10 @@ export class WorldGrid {
     }
 
     getBundleAndCell(position: Vector): {
-        bundle: Vector;
-        cell: Vector;
-        worldPos: Vector;
+        bundle: Vector
+        cell: Vector
+        worldPos: Vector
+        bundleCenter: Vector
     } {
         const bundleX = Math.floor(position.x / BUNDLE_SCALE)
         const bundleY = Math.floor(position.y / BUNDLE_SCALE)
@@ -363,7 +430,17 @@ export class WorldGrid {
             cell,
             worldPos: bundle.scale(BUNDLE_SCALE)
                 .add(cell.add(new Vector(0.5, 0.5)).scale(CELL_SIZE)),
+            bundleCenter: bundle.scale(BUNDLE_SCALE)
+                .add(new Vector(0.5, 0.5).scale(BUNDLE_SCALE)),
         }
+    }
+
+    canPlaceRailAt(_: Vector): boolean {
+        return true
+    }
+
+    placeRailAt(bundleCoord: Vector, railState: RailState): void {
+        this.railMap[bundleCoord.y][bundleCoord.x] = railState
     }
 
     canPlaceAt(position: Vector): boolean {

@@ -26,6 +26,10 @@ export class Vector {
     magnitude(): number {
         return Math.hypot(this.x, this.y)
     }
+
+    perpendicular(): Vector {
+        return new Vector(-this.y, this.x)
+    }
 }
 
 export const approach = (current: number, target: number, step: number): number => {

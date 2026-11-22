@@ -7,3 +7,10 @@ export type Cleared =
      * YES cleared
      */
     | true
+
+export type RailState = {
+    up?: 'in' | 'out' | undefined
+    down?: 'in' | 'out' | undefined
+    left?: 'in' | 'out' | undefined
+    right?: 'in' | 'out' | undefined
+}

@@ -3,8 +3,29 @@ import { createExternalStore, type ExternalStore } from '../core/external-store'
 import { RobotSettings } from './settings/RobotSettings'
 import { SiloSettings } from './settings/SiloSettings'
 import { StoreSettings } from './settings/StoreSettings'
+import type { RailState } from './world/types'
 
-type BuildMenuOption = 'robot' | 'silo' | 'store'
+type RailOption = 'line' | 'bend' | 'cross' | 'split' | 'merge' | 'split-3' | 'merge-3'
+
+export const RAIL_OPTIONS: RailOption[] = [
+    'line', 'bend', 'cross', 'split', 'merge', 'split-3', 'merge-3',
+]
+
+export type BuildMenuOption = 'robot' | 'silo' | 'store' | RailOption
+
+export const isRailOption = (option: BuildMenuOption | RailOption | undefined): option is RailOption => {
+    return !!option && RAIL_OPTIONS.includes(option as RailOption)
+}
+
+const RAIL_MAP: Record<RailOption, RailState> = {
+    line: { left: 'in', right: 'out' },
+    bend: { left: 'in', up: 'out' },
+    cross: { left: 'in', down: 'in', up: 'out', right: 'out' },
+    split: { left: 'in', down: 'out', right: 'out' },
+    merge: { left: 'in', down: 'in', right: 'out' },
+    'split-3': { left: 'in', up: 'out', down: 'out', right: 'out' },
+    'merge-3': { left: 'in', up: 'in', down: 'in', right: 'out' },
+}
 
 export type BuildMenuType = {
     open: boolean
@@ -16,10 +37,12 @@ const OPTIONS: [BuildMenuOption, number][] = [
     ['robot', RobotSettings.cost],
     ['silo', SiloSettings.cost],
     ['store', StoreSettings.cost],
+    ...RAIL_OPTIONS.map<[BuildMenuOption, number]>((option) => [option, 0]),
 ]
 
 export class BuildMenu {
     state: BuildMenuType
+    railState?: RailState
 
     store: ExternalStore<BuildMenuType>
 
@@ -95,11 +118,19 @@ export class BuildMenu {
                 ...this.state,
                 selected: undefined,
             }
+            this.railState = undefined
             this.store.triggerUpdate()
         } else if (this.state.options.some(o => o.id === option)) {
             this.state = {
                 ...this.state,
                 selected: option,
+            }
+            if (isRailOption(option)) {
+                this.railState = {
+                    ...RAIL_MAP[option],
+                }
+            } else {
+                this.railState = undefined
             }
             this.store.triggerUpdate()
         }
