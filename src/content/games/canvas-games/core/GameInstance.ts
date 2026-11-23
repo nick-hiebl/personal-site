@@ -10,6 +10,7 @@ export class GameInstance {
     mousePos: Vector | undefined
     mouseDown: boolean
     keys: Map<string, boolean>
+    keyListeners: Map<string, ((e: KeyboardEvent) => void)[]>
 
     constructor(canvas: HTMLCanvasElement) {
         this.canvas = canvas
@@ -29,6 +30,7 @@ export class GameInstance {
 
         this.mouseDown = false
         this.keys = new Map()
+        this.keyListeners = new Map()
 
         this.canvas.addEventListener('mousemove', e => {
             const box = this.canvas.getBoundingClientRect()
@@ -52,7 +54,7 @@ export class GameInstance {
             this.mouseDown = false
         })
 
-        this.canvas.addEventListener('click', e => {
+        this.canvas.addEventListener('click', (e) => {
             const box = this.canvas.getBoundingClientRect()
 
             this.mousePos = new Vector(
@@ -63,17 +65,35 @@ export class GameInstance {
             this.onClick(this.mousePos)
         })
 
-        this.canvas.addEventListener('contextmenu', e => {
+        this.canvas.addEventListener('contextmenu', (e) => {
             e.preventDefault()
         })
 
-        document.addEventListener('keydown', e => {
+        document.addEventListener('keydown', (e: KeyboardEvent) => {
             this.keys.set(e.code, true)
+            this.keyListeners.get(e.code)?.forEach((callback) => {
+                callback(e)
+            })
         })
 
-        document.addEventListener('keyup', e => {
+        document.addEventListener('keyup', (e) => {
             this.keys.set(e.code, false)
         })
+    }
+
+    listenToKey(keyCode: string, callback: (e: KeyboardEvent) => void): void {
+        if (!this.keyListeners.has(keyCode)) {
+            this.keyListeners.set(keyCode, [])
+        }
+
+        this.keyListeners.get(keyCode)!.push(callback)
+    }
+
+    removeKeyListener(keyCode: string, callback: (e: KeyboardEvent) => void): void {
+        this.keyListeners.set(
+            keyCode,
+            this.keyListeners.get(keyCode)?.filter((item) => item !== callback) ?? [],
+        )
     }
 
     start() {

@@ -456,6 +456,16 @@ export class WorldGrid {
         return bundle === true
     }
 
+    getStructureAt(bundleCoord: Vector, cellCoord: Vector): number | undefined {
+        const bundle = this.bundles[bundleCoord.y][bundleCoord.x]
+
+        if (!bundle || !(bundle instanceof Bundle)) {
+            return
+        }
+
+        return bundle.getStructureAt(cellCoord.x, cellCoord.y)
+    }
+
     placeStructureAt(position: Vector, id: number): void {
         const { bundle: bundlePos, cell } = this.getBundleAndCell(position)
 

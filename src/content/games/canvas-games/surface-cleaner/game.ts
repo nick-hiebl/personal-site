@@ -22,6 +22,7 @@ import {
     WORLD_HEIGHT,
     WORLD_WIDTH,
 } from './world/constants'
+import { flipRail, railToShopType, rotateRail } from './world/rail-utils'
 import { WorldGrid } from './world/WorldGrid'
 
 const WIDTH = 1440
@@ -85,11 +86,6 @@ export class SurfaceCleanerGame extends GameInstance {
 
     isMapOpen: boolean = false
     zoomLevel: number = 0.9
-
-    buildMenuInput: InputBuffer
-    escapeInput: InputBuffer
-    mapInput: InputBuffer
-    rotateInput: InputBuffer
 
     constructor(canvas: HTMLCanvasElement) {
         super(canvas)
@@ -173,10 +169,13 @@ export class SurfaceCleanerGame extends GameInstance {
         this.store = new SurfaceCleanerStore()
         this.buildMenu = new BuildMenu()
 
-        this.buildMenuInput = inputBuffer(() => this.onBuildPressed())
-        this.escapeInput = inputBuffer(() => this.onEscPressed())
-        this.mapInput = inputBuffer(() => this.onMapPressed())
-        this.rotateInput = inputBuffer(() => this.onRotatePressed())
+        this.listenToKey('KeyB', () => this.onBuildPressed())
+        this.listenToKey('Escape', () => this.onEscPressed())
+        this.listenToKey('KeyM', () => this.onMapPressed())
+        this.listenToKey('KeyR', this.onRotatePressed.bind(this))
+        this.listenToKey('KeyQ', this.onQPressed.bind(this))
+        this.listenToKey('KeyH', this.onHorizontalFlip.bind(this))
+        this.listenToKey('KeyV', this.onVerticalFlip.bind(this))
     }
 
     onBuildPressed() {
@@ -192,17 +191,70 @@ export class SurfaceCleanerGame extends GameInstance {
         this.isMapOpen = !this.isMapOpen
     }
 
-    onRotatePressed() {
+    onQPressed() {
+        const selected = this.buildMenu.state.selected
+
+        if (selected) {
+            this.buildMenu.select(undefined)
+        } else {
+            const targetPos = this.getMouseTargetPos()
+
+            if (!targetPos) {
+                return
+            }
+
+            const { bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
+
+            const cellStructure = this.worldGrid.getStructureAt(bundle, cell)
+
+            if (cellStructure !== undefined) {
+                const entity = this.entityMap.get(cellStructure)
+
+                if (entity) {
+                    if (entity instanceof Seller) {
+                        this.buildMenu.select('store')
+                        return
+                    } else if (entity instanceof Silo) {
+                        this.buildMenu.select('silo')
+                        return
+                    }
+                }
+            }
+
+            const railState = this.worldGrid.railMap[bundle.y][bundle.x]
+
+            if (railState) {
+                const railType = railToShopType(railState)
+                this.buildMenu.select(railType)
+                this.buildMenu.railState = { ...railState }
+            }
+        }
+    }
+
+    onRotatePressed(e: KeyboardEvent) {
         const selected = this.buildMenu.state.selected
         const railState = this.buildMenu.railState
 
         if (isRailOption(selected) && railState) {
-            this.buildMenu.railState = {
-                up: railState.left,
-                right: railState.up,
-                down: railState.right,
-                left: railState.down,
-            }
+            this.buildMenu.railState = rotateRail(railState, e.shiftKey)
+        }
+    }
+
+    onHorizontalFlip() {
+        const selected = this.buildMenu.state.selected
+        const railState = this.buildMenu.railState
+
+        if (isRailOption(selected) && railState) {
+            this.buildMenu.railState = flipRail(railState, 'horizontal')
+        }
+    }
+
+    onVerticalFlip() {
+        const selected = this.buildMenu.state.selected
+        const railState = this.buildMenu.railState
+
+        if (isRailOption(selected) && railState) {
+            this.buildMenu.railState = flipRail(railState, 'vertical')
         }
     }
 
@@ -233,7 +285,6 @@ export class SurfaceCleanerGame extends GameInstance {
             const railState = this.buildMenu.railState
             if (railState) {
                 this.worldGrid.placeRailAt(bundle, railState)
-                console.log('Placed rail cell!', worldPos, bundle)
             }
             return
         }
@@ -283,11 +334,6 @@ export class SurfaceCleanerGame extends GameInstance {
         const elapsedTime = Math.min(rawElapsedTime, 100)
 
         this.gameTime += elapsedTime
-
-        this.buildMenuInput(this.keys.get('KeyB') ?? false)
-        this.escapeInput(this.keys.get('Escape') ?? false)
-        this.mapInput(this.keys.get('KeyM') ?? false)
-        this.rotateInput(this.keys.get('KeyR') ?? false)
 
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)

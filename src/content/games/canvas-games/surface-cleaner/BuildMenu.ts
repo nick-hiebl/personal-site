@@ -5,7 +5,7 @@ import { SiloSettings } from './settings/SiloSettings'
 import { StoreSettings } from './settings/StoreSettings'
 import type { RailState } from './world/types'
 
-type RailOption = 'line' | 'bend' | 'cross' | 'split' | 'merge' | 'split-3' | 'merge-3'
+export type RailOption = 'line' | 'bend' | 'cross' | 'split' | 'merge' | 'split-3' | 'merge-3'
 
 export const RAIL_OPTIONS: RailOption[] = [
     'line', 'bend', 'cross', 'split', 'merge', 'split-3', 'merge-3',
