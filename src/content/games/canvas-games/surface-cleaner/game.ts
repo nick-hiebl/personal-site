@@ -279,7 +279,33 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        const { worldPos, bundle } = this.worldGrid.getBundleAndCell(targetPos)
+        const { worldPos, bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
+
+        if (selected === 'delete-rail') {
+            this.worldGrid.deleteRailAt(bundle)
+            return
+        } else if (selected === 'delete') {
+            const deletedId = this.worldGrid.getStructureAt(bundle, cell)
+
+            if (deletedId === undefined) {
+                return
+            }
+
+            const entity = this.entityMap.get(deletedId)
+
+            if (entity instanceof Silo) {
+                this.silos = this.silos.filter((silo) => silo.id !== deletedId)
+                this.money += SiloSettings.cost
+            } else if (entity instanceof Seller) {
+                this.stores = this.stores.filter((store) => store.id !== deletedId)
+                this.money += StoreSettings.cost
+            }
+
+            this.worldGrid.deleteStructureAt(bundle, cell)
+            this.entityMap.delete(deletedId)
+
+            return
+        }
 
         if (isRailOption(selected)) {
             const railState = this.buildMenu.railState
@@ -610,7 +636,19 @@ export class SurfaceCleanerGame extends GameInstance {
 
             const { bundleCenter, worldPos } = this.worldGrid.getBundleAndCell(targetPos)
 
-            if (isRailOption(selected)) {
+            if (selected === 'delete-rail' || selected === 'delete') {
+                this.ctx.beginPath()
+                this.ctx.strokeStyle = 'red'
+                this.ctx.lineWidth = 4
+                const center = selected === 'delete-rail' ? bundleCenter : worldPos
+                const { x, y } = center.diff(cameraTopLeft)
+                const scale = selected === 'delete-rail' ? BUNDLE_SCALE / 2 : CELL_SIZE / 2
+                this.ctx.moveTo(x - scale, y - scale)
+                this.ctx.lineTo(x + scale, y + scale)
+                this.ctx.moveTo(x - scale, y + scale)
+                this.ctx.lineTo(x + scale, y - scale)
+                this.ctx.stroke()
+            } else if (isRailOption(selected)) {
                 const railState = this.buildMenu.railState
 
                 if (railState) {
@@ -625,18 +663,23 @@ export class SurfaceCleanerGame extends GameInstance {
                     )
                     this.ctx.stroke()
                 }
+            } else if (selected === 'delete') {
+                this.ctx.beginPath()
+                this.ctx.strokeStyle = 'red'
             } else {
                 const drawPos = worldPos.diff(cameraTopLeft)
 
                 const hasRoom = this.worldGrid.canPlaceAt(targetPos)
 
                 this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
+
+                const targetRadius = selected === 'silo' ? 20 : 3
                 this.ctx.beginPath()
                 this.ctx.ellipse(
                     drawPos.x,
                     drawPos.y,
-                    3,
-                    3,
+                    targetRadius,
+                    targetRadius,
                     0,
                     0,
                     2 * Math.PI,

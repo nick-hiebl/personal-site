@@ -11,7 +11,7 @@ export const RAIL_OPTIONS: RailOption[] = [
     'line', 'bend', 'cross', 'split', 'merge', 'split-3', 'merge-3',
 ]
 
-export type BuildMenuOption = 'robot' | 'silo' | 'store' | RailOption
+export type BuildMenuOption = 'robot' | 'silo' | 'store' | 'delete' | 'delete-rail' | RailOption
 
 export const isRailOption = (option: BuildMenuOption | RailOption | undefined): option is RailOption => {
     return !!option && RAIL_OPTIONS.includes(option as RailOption)
@@ -38,6 +38,8 @@ const OPTIONS: [BuildMenuOption, number][] = [
     ['silo', SiloSettings.cost],
     ['store', StoreSettings.cost],
     ...RAIL_OPTIONS.map<[BuildMenuOption, number]>((option) => [option, 0]),
+    ['delete', 0],
+    ['delete-rail', 0],
 ]
 
 export class BuildMenu {

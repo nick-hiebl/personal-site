@@ -232,6 +232,14 @@ export class Bundle {
         return this.structures[y][x] ?? undefined
     }
 
+    deleteStructureAt(x: number, y: number): void {
+        if (!this.structures) {
+            return undefined
+        }
+
+        this.structures[y][x] = null
+    }
+
     placeStructureAt(x: number, y: number, id: number): void {
         if (!this.structures) {
             this.structures = new Array(BUNDLE_SIZE)
