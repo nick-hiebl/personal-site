@@ -4,6 +4,8 @@ import { randInt } from '../core/random'
 import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, RAIL_OPTIONS, type BuildMenuOption } from './BuildMenu'
+import { ChunkWorld } from './chunks/ChunkWorld'
+import { Rect } from './core/Rect'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
 import { Seller } from './entities/Seller'
@@ -64,6 +66,7 @@ export class SurfaceCleanerGame extends GameInstance {
     gameTime: number = 0
 
     worldGrid: WorldGrid
+    flowers: ChunkWorld<Vector[]>
 
     camera: Vector
 
@@ -143,6 +146,7 @@ export class SurfaceCleanerGame extends GameInstance {
                 color: '#ecc685',
             },
         ])
+        this.flowers = new ChunkWorld(BUNDLE_SCALE)
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
 
@@ -361,6 +365,12 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.gameTime += elapsedTime
 
+        this.flowers.init(Rect.around(this.players[0].position, WIDTH), () => [
+            new Vector(120, 110),
+            new Vector(128, 125),
+            new Vector(112, 125),
+        ])
+
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
 
@@ -514,6 +524,11 @@ export class SurfaceCleanerGame extends GameInstance {
         this.innerCtx.clearRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
 
         const cameraTopLeft = this.camera.add(CAMERA_OFFSET)
+        const screenRect = new Rect(
+            ...cameraTopLeft.toXY(),
+            WIDTH,
+            HEIGHT,
+        )
 
         {
             const innerLeft = Math.floor(cameraTopLeft.x - EDGE_BUFFER)
@@ -536,6 +551,24 @@ export class SurfaceCleanerGame extends GameInstance {
                 drawFrame(this.ctx, cameraTopLeft, x, y, this.worldGrid.isCompleteXY(x, y))
             }
         }
+
+        this.ctx.fillStyle = 'green'
+        this.ctx.beginPath()
+
+        this.flowers.iterate(screenRect, (flowers, _, cellPos) => {
+            flowers.forEach((flower) => {
+                const pos = flower.add(cellPos).diff(cameraTopLeft).toXY()
+                this.ctx.moveTo(...pos)
+                this.ctx.arc(
+                    ...pos,
+                    5,
+                    0,
+                    2 * Math.PI,
+                )
+            })
+        })
+
+        this.ctx.fill()
 
         this.silos.forEach((silo) => {
             silo.draw(this.ctx, cameraTopLeft)

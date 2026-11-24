@@ -30,6 +30,10 @@ export class Vector {
     perpendicular(): Vector {
         return new Vector(-this.y, this.x)
     }
+
+    toXY(): [number, number] {
+        return [this.x, this.y]
+    }
 }
 
 export const approach = (current: number, target: number, step: number): number => {

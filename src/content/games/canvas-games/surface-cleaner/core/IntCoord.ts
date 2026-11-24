@@ -25,4 +25,8 @@ export class IntCoord {
     toVector(): Vector {
         return new Vector(this.x, this.y)
     }
+
+    toXY(): [number, number] {
+        return [this.x, this.y]
+    }
 }
