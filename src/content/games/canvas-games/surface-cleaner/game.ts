@@ -1,11 +1,11 @@
 import { GameInstance } from '../core/GameInstance'
-import { inputBuffer, type InputBuffer } from '../core/input-buffer'
 import { randInt } from '../core/random'
 import { Vector } from '../core/Vector'
 
-import { BuildMenu, isRailOption, RAIL_OPTIONS, type BuildMenuOption } from './BuildMenu'
+import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { ChunkWorld } from './chunks/ChunkWorld'
 import { Rect } from './core/Rect'
+import { Flower } from './entities/Flower'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
 import { Seller } from './entities/Seller'
@@ -14,6 +14,7 @@ import { RobotSettings } from './settings/RobotSettings'
 import { SiloSettings } from './settings/SiloSettings'
 import { StoreSettings } from './settings/StoreSettings'
 import { SurfaceCleanerStore } from './Store'
+import { chooseRandomN } from './utils/random'
 import { drawFrame } from './world/Bundle'
 import {
     BUNDLE_SCALE,
@@ -66,7 +67,7 @@ export class SurfaceCleanerGame extends GameInstance {
     gameTime: number = 0
 
     worldGrid: WorldGrid
-    flowers: ChunkWorld<Vector[]>
+    flowers: ChunkWorld<Flower[]>
 
     camera: Vector
 
@@ -146,7 +147,7 @@ export class SurfaceCleanerGame extends GameInstance {
                 color: '#ecc685',
             },
         ])
-        this.flowers = new ChunkWorld(BUNDLE_SCALE)
+        this.flowers = new ChunkWorld(BUNDLE_SCALE * 2)
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
 
@@ -365,11 +366,30 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.gameTime += elapsedTime
 
-        this.flowers.init(Rect.around(this.players[0].position, WIDTH), () => [
-            new Vector(120, 110),
-            new Vector(128, 125),
-            new Vector(112, 125),
-        ])
+        this.flowers.init(Rect.around(this.players[0].position, WIDTH), () => {
+            const blockAreaW = this.flowers.scale / (Math.random() * 2 + 2)
+            const blockLeft = Math.random() * (this.flowers.scale - blockAreaW)
+            const blockTop = Math.random() * (this.flowers.scale - blockAreaW)
+
+            const items = []
+
+            const STEPS = 3
+            const include = chooseRandomN(STEPS * STEPS, Math.floor(Math.random() * 3 + 3))
+
+            for (let x = 0; x < STEPS; x++) {
+                for (let y = 0; y < STEPS; y++) {
+                    if (!include[x * STEPS + y]) {
+                        continue
+                    }
+                    items.push(new Flower(new Vector(
+                        blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
+                        blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
+                    )))
+                }
+            }
+
+            return items
+        })
 
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
@@ -557,7 +577,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.flowers.iterate(screenRect, (flowers, _, cellPos) => {
             flowers.forEach((flower) => {
-                const pos = flower.add(cellPos).diff(cameraTopLeft).toXY()
+                const pos = flower.position.add(cellPos).diff(cameraTopLeft).toXY()
                 this.ctx.moveTo(...pos)
                 this.ctx.arc(
                     ...pos,
