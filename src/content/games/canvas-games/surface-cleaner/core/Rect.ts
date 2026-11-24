@@ -1,4 +1,4 @@
-import type { Vector } from '../../core/Vector'
+import { Vector } from '../../core/Vector'
 
 export class Rect {
     x: number
@@ -19,6 +19,10 @@ export class Rect {
 
     get y2(): number {
         return this.y + this.height
+    }
+
+    get topLeft(): Vector {
+        return new Vector(this.x, this.y)
     }
 
     contains(point: Vector): boolean {
@@ -44,6 +48,15 @@ export class Rect {
             floorY,
             Math.floor(this.x + this.width) - floorX,
             Math.floor(this.y + this.height) - floorY,
+        )
+    }
+
+    inset(xStep: number, yStep = xStep) {
+        return new Rect(
+            this.x + xStep,
+            this.y + yStep,
+            this.width - 2 * xStep,
+            this.height - 2 * yStep,
         )
     }
 

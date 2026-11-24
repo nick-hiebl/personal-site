@@ -3,7 +3,7 @@ import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
 
-type ChunkWorldCallback<Data> = (data: Data, coord: IntCoord, topLeft: Vector) => void
+export type ChunkWorldCallback<Data> = (data: Data, coord: IntCoord, topLeft: Vector) => void
 
 export class ChunkWorld<Data> {
     scale: number
@@ -35,7 +35,7 @@ export class ChunkWorld<Data> {
         const spaceRect = rect.scale(1 / this.scale).floor()
 
         this.map.forAllInRect(spaceRect, (data, x, y) => {
-            callback(data, new IntCoord(x, y), new Vector(x * this.scale, y * this.scale))
+            callback(data, new IntCoord(x, y), new Vector(x, y).scale(this.scale))
         })
     }
 }

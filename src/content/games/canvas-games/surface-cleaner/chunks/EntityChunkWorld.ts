@@ -3,6 +3,8 @@ import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import { Rect } from '../core/Rect'
 
+import type { ChunkWorldCallback } from './ChunkWorld'
+
 type MovingEntity<A> = {
     position: Vector
     id: number
@@ -78,9 +80,13 @@ export class EntityChunkWorld<A, Entity extends MovingEntity<A>> {
         })
     }
 
-    draw(ctx: CanvasRenderingContext2D, topLeft: Vector) {
-        this.entityMap.values().forEach((entity) => {
-            entity.draw(ctx, topLeft, this.scale)
+    iterate(rect: Rect, callback: ChunkWorldCallback<Entity>): void {
+        const spaceRect = rect.scale(1 / this.scale).floor()
+
+        this.map.forAllInRect(spaceRect, (entities, x, y) => {
+            entities.forEach((entity) => {
+                callback(entity, new IntCoord(x, y), new Vector(x, y).scale(this.scale))
+            })
         })
     }
 }

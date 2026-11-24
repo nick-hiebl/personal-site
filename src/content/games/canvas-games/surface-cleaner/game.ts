@@ -3,11 +3,9 @@ import { randInt } from '../core/random'
 import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
-import { ChunkWorld } from './chunks/ChunkWorld'
-import { EntityChunkWorld } from './chunks/EntityChunkWorld'
 import { Rect } from './core/Rect'
-import { Collector } from './entities/Collector'
-import { Flower, FlowerChunkWorld } from './entities/Flower'
+import { CollectorChunkWorld } from './entities/Collector'
+import { FlowerChunkWorld } from './entities/Flower'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
 import { Seller } from './entities/Seller'
@@ -16,7 +14,6 @@ import { RobotSettings } from './settings/RobotSettings'
 import { SiloSettings } from './settings/SiloSettings'
 import { StoreSettings } from './settings/StoreSettings'
 import { SurfaceCleanerStore } from './Store'
-import { chooseRandomN } from './utils/random'
 import { drawFrame } from './world/Bundle'
 import {
     BUNDLE_SCALE,
@@ -75,7 +72,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
     worldGrid: WorldGrid
     flowers: FlowerChunkWorld
-    collectors: EntityChunkWorld<CommonUpdate, Collector>
+    collectors: CollectorChunkWorld
 
     camera: Vector
 
@@ -156,11 +153,9 @@ export class SurfaceCleanerGame extends GameInstance {
             },
         ])
         this.flowers = new FlowerChunkWorld()
-        this.collectors = new EntityChunkWorld(BUNDLE_SCALE * 0.1523423)
+        this.collectors = new CollectorChunkWorld()
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
-
-        this.collectors.insertEntity(origin.add(new Vector(50, 50)), (pos, chunk) => new Collector(pos, chunk))
 
         this.players = [
             new Player(origin),
@@ -579,7 +574,8 @@ export class SurfaceCleanerGame extends GameInstance {
         this.robots.forEach((robot) => {
             robot.draw(this.ctx, cameraTopLeft)
         })
-        this.collectors.draw(this.ctx, cameraTopLeft)
+
+        this.collectors.draw(this.ctx, screenRect, cameraTopLeft)
 
         this.players.forEach((player) => {
             this.ctx.fillStyle = '#0088ff'
