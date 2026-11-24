@@ -663,9 +663,6 @@ export class SurfaceCleanerGame extends GameInstance {
                     )
                     this.ctx.stroke()
                 }
-            } else if (selected === 'delete') {
-                this.ctx.beginPath()
-                this.ctx.strokeStyle = 'red'
             } else {
                 const drawPos = worldPos.diff(cameraTopLeft)
 
