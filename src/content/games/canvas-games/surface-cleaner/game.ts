@@ -4,8 +4,10 @@ import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { ChunkWorld } from './chunks/ChunkWorld'
+import { EntityChunkWorld } from './chunks/EntityChunkWorld'
 import { Rect } from './core/Rect'
-import { Flower } from './entities/Flower'
+import { Collector } from './entities/Collector'
+import { Flower, FlowerChunkWorld } from './entities/Flower'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
 import { Seller } from './entities/Seller'
@@ -51,6 +53,11 @@ const createTempCtx = (width: number, height: number): {
     return { canvas, ctx }
 }
 
+export type CommonUpdate = {
+    elapsedTime: number
+    game: SurfaceCleanerGame
+}
+
 export class SurfaceCleanerGame extends GameInstance {
     innerCanvas: HTMLCanvasElement
     innerCtx: CanvasRenderingContext2D
@@ -67,7 +74,8 @@ export class SurfaceCleanerGame extends GameInstance {
     gameTime: number = 0
 
     worldGrid: WorldGrid
-    flowers: ChunkWorld<Flower[]>
+    flowers: FlowerChunkWorld
+    collectors: EntityChunkWorld<CommonUpdate, Collector>
 
     camera: Vector
 
@@ -147,9 +155,12 @@ export class SurfaceCleanerGame extends GameInstance {
                 color: '#ecc685',
             },
         ])
-        this.flowers = new ChunkWorld(BUNDLE_SCALE * 2)
+        this.flowers = new FlowerChunkWorld()
+        this.collectors = new EntityChunkWorld(BUNDLE_SCALE * 0.1523423)
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
+
+        this.collectors.insertEntity(origin.add(new Vector(50, 50)), (pos, chunk) => new Collector(pos, chunk))
 
         this.players = [
             new Player(origin),
@@ -366,30 +377,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.gameTime += elapsedTime
 
-        this.flowers.init(Rect.around(this.players[0].position, WIDTH), () => {
-            const blockAreaW = this.flowers.scale / (Math.random() * 2 + 2)
-            const blockLeft = Math.random() * (this.flowers.scale - blockAreaW)
-            const blockTop = Math.random() * (this.flowers.scale - blockAreaW)
-
-            const items = []
-
-            const STEPS = 3
-            const include = chooseRandomN(STEPS * STEPS, Math.floor(Math.random() * 3 + 3))
-
-            for (let x = 0; x < STEPS; x++) {
-                for (let y = 0; y < STEPS; y++) {
-                    if (!include[x * STEPS + y]) {
-                        continue
-                    }
-                    items.push(new Flower(new Vector(
-                        blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
-                        blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
-                    )))
-                }
-            }
-
-            return items
-        })
+        this.flowers.init(Rect.around(this.players[0].position, WIDTH))
 
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
@@ -426,6 +414,7 @@ export class SurfaceCleanerGame extends GameInstance {
         })
 
         this.robots = this.robots.filter((robot) => !robot.dead)
+        this.collectors.update({ elapsedTime, game: this })
 
         this.players.forEach((player, playerIndex) => {
             const directionalInput = playerIndex === 0
@@ -575,18 +564,7 @@ export class SurfaceCleanerGame extends GameInstance {
         this.ctx.fillStyle = 'green'
         this.ctx.beginPath()
 
-        this.flowers.iterate(screenRect, (flowers, _, cellPos) => {
-            flowers.forEach((flower) => {
-                const pos = flower.position.add(cellPos).diff(cameraTopLeft).toXY()
-                this.ctx.moveTo(...pos)
-                this.ctx.arc(
-                    ...pos,
-                    5,
-                    0,
-                    2 * Math.PI,
-                )
-            })
-        })
+        this.flowers.draw(this.ctx, screenRect, cameraTopLeft)
 
         this.ctx.fill()
 
@@ -601,6 +579,7 @@ export class SurfaceCleanerGame extends GameInstance {
         this.robots.forEach((robot) => {
             robot.draw(this.ctx, cameraTopLeft)
         })
+        this.collectors.draw(this.ctx, cameraTopLeft)
 
         this.players.forEach((player) => {
             this.ctx.fillStyle = '#0088ff'

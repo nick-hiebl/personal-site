@@ -21,6 +21,11 @@ export class Rect {
         return this.y + this.height
     }
 
+    contains(point: Vector): boolean {
+        return this.x <= point.x && point.x <= this.x2 &&
+            this.y <= point.y && point.y <= this.y2
+    }
+
     scale(factor: number): Rect {
         return new Rect(
             this.x * factor,
