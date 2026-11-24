@@ -1,4 +1,5 @@
 import { Vector } from '../../core/Vector'
+import { IntCoord } from '../core/IntCoord'
 
 import { Bundle } from './Bundle'
 import { BUNDLE_SIZE, CELL_SIZE, FILL_COLOR, FULL_WORLD_HEIGHT, FULL_WORLD_WIDTH, WORLD_HEIGHT, WORLD_WIDTH } from './constants'
@@ -411,16 +412,16 @@ export class WorldGrid {
     }
 
     getBundleAndCell(position: Vector): {
-        bundle: Vector
-        cell: Vector
+        bundle: IntCoord
+        cell: IntCoord
         worldPos: Vector
         bundleCenter: Vector
     } {
         const bundleX = Math.floor(position.x / BUNDLE_SCALE)
         const bundleY = Math.floor(position.y / BUNDLE_SCALE)
 
-        const bundle = new Vector(bundleX, bundleY)
-        const cell = new Vector(
+        const bundle = new IntCoord(bundleX, bundleY)
+        const cell = new IntCoord(
             Math.floor((position.x - bundleX * BUNDLE_SCALE) / CELL_SIZE),
             Math.floor((position.y - bundleY * BUNDLE_SCALE) / CELL_SIZE),
         )
@@ -429,7 +430,7 @@ export class WorldGrid {
             bundle,
             cell,
             worldPos: bundle.scale(BUNDLE_SCALE)
-                .add(cell.add(new Vector(0.5, 0.5)).scale(CELL_SIZE)),
+                .add(cell.toVector().add(new Vector(0.5, 0.5)).scale(CELL_SIZE)),
             bundleCenter: bundle.scale(BUNDLE_SCALE)
                 .add(new Vector(0.5, 0.5).scale(BUNDLE_SCALE)),
         }
@@ -439,11 +440,11 @@ export class WorldGrid {
         return true
     }
 
-    placeRailAt(bundleCoord: Vector, railState: RailState): void {
+    placeRailAt(bundleCoord: IntCoord, railState: RailState): void {
         this.railMap[bundleCoord.y][bundleCoord.x] = railState
     }
 
-    deleteRailAt(bundleCoord: Vector): void {
+    deleteRailAt(bundleCoord: IntCoord): void {
         this.railMap[bundleCoord.y][bundleCoord.x] = undefined
     }
 
@@ -460,7 +461,7 @@ export class WorldGrid {
         return bundle === true
     }
 
-    getStructureAt(bundleCoord: Vector, cellCoord: Vector): number | undefined {
+    getStructureAt(bundleCoord: IntCoord, cellCoord: IntCoord): number | undefined {
         const bundle = this.bundles[bundleCoord.y][bundleCoord.x]
 
         if (!bundle || !(bundle instanceof Bundle)) {
@@ -470,7 +471,7 @@ export class WorldGrid {
         return bundle.getStructureAt(cellCoord.x, cellCoord.y)
     }
 
-    deleteStructureAt(bundleCoord: Vector, cellCoord: Vector): number | undefined {
+    deleteStructureAt(bundleCoord: IntCoord, cellCoord: IntCoord): number | undefined {
         const bundle = this.bundles[bundleCoord.y][bundleCoord.x]
 
         if (!bundle || !(bundle instanceof Bundle)) {
