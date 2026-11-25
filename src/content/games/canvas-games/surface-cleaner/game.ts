@@ -409,6 +409,7 @@ export class SurfaceCleanerGame extends GameInstance {
         })
 
         this.robots = this.robots.filter((robot) => !robot.dead)
+        this.flowers.update({ elapsedTime })
         this.collectors.update({ elapsedTime, game: this })
 
         this.players.forEach((player, playerIndex) => {

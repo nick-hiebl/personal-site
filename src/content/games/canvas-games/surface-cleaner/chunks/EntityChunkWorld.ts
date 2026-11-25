@@ -58,7 +58,7 @@ export class EntityChunkWorld<A, Entity extends MovingEntity<A>> {
         const stepX = Math.floor(entity.position.x / this.scale)
         const stepY = Math.floor(entity.position.y / this.scale)
 
-        entity.position = entity.position.add(new Vector(stepX, stepY).scale(this.scale))
+        entity.position = entity.position.diff(new Vector(stepX, stepY).scale(this.scale))
         entity.chunk = new IntCoord(x + stepX, y + stepY)
 
         this.map.set(x + stepX, y + stepY, (this.map.get(x + stepX, y + stepY) ?? []).concat(entity))

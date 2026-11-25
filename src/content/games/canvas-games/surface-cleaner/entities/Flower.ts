@@ -1,16 +1,46 @@
 import { Vector } from '../../core/Vector'
 import { ChunkWorld } from '../chunks/ChunkWorld'
+import { IntCoord } from '../core/IntCoord'
 import type { Rect } from '../core/Rect'
+import { Settings } from '../settings/Settings'
 import { chooseRandomN } from '../utils/random'
 import { BUNDLE_SCALE } from '../world/constants'
 
+import { nextEntityId } from './entity-id'
+
+type Update = {
+    elapsedTime: number
+}
+
 export class Flower {
     position: Vector
+    id: number
+    chunk: IntCoord
     hasFlower: boolean
+    reflowerTime: number
 
-    constructor(position: Vector) {
+    constructor(position: Vector, chunk: IntCoord) {
         this.position = position
+        this.id = nextEntityId()
+        this.chunk = chunk
         this.hasFlower = true
+        this.reflowerTime = 0
+    }
+
+    takeFlower(): void {
+        this.hasFlower = false
+        this.reflowerTime = FlowerSettings.reflowerTime
+    }
+
+    update({ elapsedTime }: Update): void {
+        if (!this.hasFlower) {
+            if (this.reflowerTime < elapsedTime) {
+                this.hasFlower = true
+                this.reflowerTime = 0
+            } else {
+                this.reflowerTime -= elapsedTime
+            }
+        }
     }
 }
 
@@ -20,7 +50,8 @@ export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
     }
 
     init(rect: Rect): void {
-        super.init(rect, () => {
+        super.init(rect, (x, y) => {
+            const chunk = new IntCoord(x, y)
             const blockAreaW = this.scale / (Math.random() * 2 + 2)
             const blockLeft = Math.random() * (this.scale - blockAreaW)
             const blockTop = Math.random() * (this.scale - blockAreaW)
@@ -35,14 +66,25 @@ export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
                     if (!include[x * STEPS + y]) {
                         continue
                     }
-                    items.push(new Flower(new Vector(
-                        blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
-                        blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
-                    )))
+                    items.push(new Flower(
+                        new Vector(
+                            blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
+                            blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
+                        ),
+                        chunk,
+                    ))
                 }
             }
 
             return items
+        })
+    }
+
+    update({ elapsedTime }: { elapsedTime: number }) {
+        this.map.forAll((flowers) => {
+            flowers.forEach((flower) => {
+                flower.update({ elapsedTime })
+            })
         })
     }
 
@@ -89,3 +131,14 @@ export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
         ctx.fill()
     }
 }
+
+class FlowerSettingsC extends Settings {
+    reflowerTime: number
+
+    constructor() {
+        super('Flower')
+        this.reflowerTime = 2_000
+    }
+}
+
+export const FlowerSettings = new FlowerSettingsC()

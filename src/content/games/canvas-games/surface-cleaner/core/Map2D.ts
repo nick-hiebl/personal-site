@@ -59,4 +59,15 @@ export class Map2D<Data> {
             }
         }
     }
+
+    forAll(callback: Map2DCallback<Data>): void {
+        for (const x of this.map.keys()) {
+            const column = this.map.get(x)!
+            for (const y of column.keys()) {
+                const data = column.get(y)!
+
+                callback(data, x, y)
+            }
+        }
+    }
 }
