@@ -1,4 +1,4 @@
-import { Vector } from '../../core/Vector'
+import { approach, Vector } from '../../core/Vector'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
@@ -9,6 +9,11 @@ import { BUNDLE_SCALE } from '../world/constants'
 import { nextEntityId } from './entity-id'
 import type { Flower } from './Flower'
 
+type Bundle = {
+    angle: number
+    velocity: number
+}
+
 export class Collector {
     position: Vector
     id: number
@@ -17,15 +22,20 @@ export class Collector {
     cycleTimer: number = 0
 
     target: Flower | undefined
+    bundles: Bundle[]
 
     constructor(position: Vector, chunk: IntCoord) {
         this.position = position
         this.id = nextEntityId()
         this.chunk = chunk
+
+        this.bundles = []
     }
 
     update({ elapsedTime, game }: CommonUpdate) {
         this.cycleTimer += elapsedTime
+
+        let step: Vector | undefined
 
         if (this.target) {
             const relativeChunks = this.target.chunk
@@ -37,12 +47,16 @@ export class Collector {
             if (distance <= CollectorSettings.collectRadius) {
                 this.target.takeFlower()
                 this.target = undefined
-                return
-            }
-            const speed = Math.min(CollectorSettings.speed / elapsedTime, distance)
+                this.bundles.push({
+                    angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
+                    velocity: 0,
+                })
+            } else {
+                const speed = Math.min(CollectorSettings.speed / elapsedTime, distance)
 
-            this.position = this.position.add(relativePosition.scale(speed / distance))
-        } else {
+                step = relativePosition.scale(speed / distance)
+            }
+        } else if (this.bundles.length < CollectorSettings.carryLimit) {
             let closest: Flower | undefined
             let closestDistance: number | undefined
 
@@ -73,6 +87,40 @@ export class Collector {
 
             this.target = closest
         }
+
+        let velX = 0
+
+        if (step) {
+            this.position = this.position.add(step)
+            velX = step.x
+        }
+
+        const acc = this.bundles.map(({ angle }) => (-velX / 1 - angle) / 3)
+
+        for (let i = 0; i < this.bundles.length; i++) {
+            const myAngle = this.bundles[i].angle
+            let netPush = 0
+
+            for (let j = 0; j < this.bundles.length; j++) {
+                if (i === j) {
+                    continue
+                }
+
+                const otherAngle = this.bundles[j].angle
+
+                const dist2 = (myAngle - otherAngle) * (myAngle - otherAngle)
+
+                netPush += Math.sign(myAngle - otherAngle) * 0.1 / (dist2 + 0.1)
+            }
+
+            acc[i] += netPush
+        }
+
+        for (let i = 0; i < this.bundles.length; i++) {
+            this.bundles[i].velocity = approach(this.bundles[i].velocity, 0, 0.02 / elapsedTime) + acc[i] / elapsedTime
+            this.bundles[i].angle += this.bundles[i].velocity / elapsedTime
+            this.bundles[i].angle = Math.max(-Math.PI / 2, Math.min(this.bundles[i].angle, Math.PI / 2))
+        }
     }
 
     draw(ctx: CanvasRenderingContext2D, topLeft: Vector, chunkScale: number) {
@@ -82,10 +130,21 @@ export class Collector {
 
         ctx.fillRect(
             p.x - CollectorSettings.size,
-            p.y - 5 * Math.max(0, Math.sin(this.cycleTimer / 200)),
+            p.y - 1 * Math.max(0, Math.sin(this.cycleTimer / 200)),
             CollectorSettings.size * 2,
             CollectorSettings.size * 2,
         )
+
+        for (const bundle of this.bundles) {
+            const pos = p.add(new Vector(Math.sin(bundle.angle), -Math.cos(bundle.angle)).scale(13))
+
+            ctx.fillRect(
+                pos.x - 2,
+                pos.y - 2,
+                4,
+                4,
+            )
+        }
     }
 }
 
@@ -115,12 +174,14 @@ class CollectorSettingsC extends Settings {
     speed: number
     size: number
     collectRadius: number
+    carryLimit: number
 
     constructor() {
         super('Collector')
         this.speed = 3
         this.size = 6
         this.collectRadius = 10
+        this.carryLimit = 5
     }
 }
 
