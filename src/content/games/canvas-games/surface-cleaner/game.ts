@@ -4,6 +4,7 @@ import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { Rect } from './core/Rect'
+import { BuildGridWorld } from './entities/BuildGrid'
 import { CollectorChunkWorld } from './entities/Collector'
 import { FlowerChunkWorld } from './entities/Flower'
 import { Player } from './entities/Player'
@@ -73,6 +74,7 @@ export class SurfaceCleanerGame extends GameInstance {
     worldGrid: WorldGrid
     flowers: FlowerChunkWorld
     collectors: CollectorChunkWorld
+    buildGrid: BuildGridWorld
 
     camera: Vector
 
@@ -115,6 +117,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.camera = new Vector(0, 0)
 
+        this.buildGrid = new BuildGridWorld()
         this.worldGrid = new WorldGrid([
             {
                 excluded: new Vector(400, 300),
@@ -175,7 +178,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.clearedCells = 0
         this.lastMoney = 0
-        this.money = 30
+        this.money = 3000
 
         this.store = new SurfaceCleanerStore()
         this.buildMenu = new BuildMenu()
@@ -214,12 +217,13 @@ export class SurfaceCleanerGame extends GameInstance {
                 return
             }
 
-            const { bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
+            // const { bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
 
-            const cellStructure = this.worldGrid.getStructureAt(bundle, cell)
+            // const cellStructure = this.worldGrid.getStructureAt(bundle, cell)
+            const entity = this.buildGrid.getStructureAt(targetPos)
 
-            if (cellStructure !== undefined) {
-                const entity = this.entityMap.get(cellStructure)
+            if (entity !== undefined) {
+                // const entity = this.entityMap.get(cellStructure.type)
 
                 if (entity) {
                     if (entity instanceof Seller) {
@@ -232,13 +236,13 @@ export class SurfaceCleanerGame extends GameInstance {
                 }
             }
 
-            const railState = this.worldGrid.railMap[bundle.y][bundle.x]
+            // const railState = this.worldGrid.railMap[bundle.y][bundle.x]
 
-            if (railState) {
-                const railType = railToShopType(railState)
-                this.buildMenu.select(railType)
-                this.buildMenu.railState = { ...railState }
-            }
+            // if (railState) {
+            //     const railType = railToShopType(railState)
+            //     this.buildMenu.select(railType)
+            //     this.buildMenu.railState = { ...railState }
+            // }
         }
     }
 
@@ -290,79 +294,82 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        const { worldPos, bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
+        // const { worldPos, bundle, cell } = this.worldGrid.getBundleAndCell(targetPos)
 
         if (selected === 'delete-rail') {
-            this.worldGrid.deleteRailAt(bundle)
-            return
+            // this.worldGrid.deleteRailAt(bundle)
+            // return
         } else if (selected === 'delete') {
-            const deletedId = this.worldGrid.getStructureAt(bundle, cell)
+            // const deletedId = this.worldGrid.getStructureAt(bundle, cell)
 
-            if (deletedId === undefined) {
-                return
-            }
+            // if (deletedId === undefined) {
+            //     return
+            // }
 
-            const entity = this.entityMap.get(deletedId)
+            // const entity = this.entityMap.get(deletedId)
 
-            if (entity instanceof Silo) {
-                this.silos = this.silos.filter((silo) => silo.id !== deletedId)
-                this.money += SiloSettings.cost
-            } else if (entity instanceof Seller) {
-                this.stores = this.stores.filter((store) => store.id !== deletedId)
-                this.money += StoreSettings.cost
-            }
+            // if (entity instanceof Silo) {
+            //     this.silos = this.silos.filter((silo) => silo.id !== deletedId)
+            //     this.money += SiloSettings.cost
+            // } else if (entity instanceof Seller) {
+            //     this.stores = this.stores.filter((store) => store.id !== deletedId)
+            //     this.money += StoreSettings.cost
+            // }
 
-            this.worldGrid.deleteStructureAt(bundle, cell)
-            this.entityMap.delete(deletedId)
+            // this.worldGrid.deleteStructureAt(bundle, cell)
+            // this.entityMap.delete(deletedId)
 
-            return
+            // return
         }
 
         if (isRailOption(selected)) {
-            const railState = this.buildMenu.railState
-            if (railState) {
-                this.worldGrid.placeRailAt(bundle, railState)
-            }
-            return
+            // const railState = this.buildMenu.railState
+            // if (railState) {
+            //     this.worldGrid.placeRailAt(bundle, railState)
+            // }
+            // return
         }
 
         switch (selected) {
             // Robot can be placed even in conflicting space
             case 'robot':
-                break;
+                break
             default:
-                if (!this.worldGrid.canPlaceAt(targetPos)) {
-                    return
-                }
+                // if (!this.worldGrid.canPlaceAt(targetPos)) {
+                //     return
+                // }
+                break
         }
 
         switch (selected) {
             case 'robot':
-                if (this.money >= RobotSettings.cost) {
-                    this.money -= RobotSettings.cost
-                    const robot = new Robot(worldPos)
-                    this.entityMap.set(robot.id, robot)
-                    this.robots.push(robot)
-                }
-                break
+                // if (this.money >= RobotSettings.cost) {
+                //     this.money -= RobotSettings.cost
+                //     const robot = new Robot(worldPos)
+                //     this.entityMap.set(robot.id, robot)
+                //     this.robots.push(robot)
+                // }
+                // break
             case 'silo':
                 if (this.money >= SiloSettings.cost) {
                     this.money -= SiloSettings.cost
-                    const silo = new Silo(worldPos)
-                    this.entityMap.set(silo.id, silo)
-                    this.worldGrid.placeStructureAt(targetPos, silo.id)
-                    this.silos.push(silo)
+                    // const silo = new Silo(worldPos)
+                    const silo = new Silo(new Vector(0, 0))
+                    // this.entityMap.set(silo.id, silo)
+                    // this.worldGrid.placeStructureAt(targetPos, silo.id)
+                    // this.silos.push(silo)
+                    this.buildGrid.placeStructureAt(targetPos, silo)
                 }
                 break
             case 'store':
-                if (this.money >= StoreSettings.cost) {
-                    this.money -= StoreSettings.cost
-                    const store = new Seller(worldPos)
-                    this.entityMap.set(store.id, store)
-                    this.worldGrid.placeStructureAt(targetPos, store.id)
-                    this.stores.push(store)
-                }
-                break
+                // if (this.money >= StoreSettings.cost) {
+                //     this.money -= StoreSettings.cost
+                //     const store = new Seller(worldPos)
+                //     this.entityMap.set(store.id, store)
+                //     this.worldGrid.placeStructureAt(targetPos, store.id)
+                //     this.stores.push(store)
+                // }
+                // break
         }
     }
 
@@ -557,12 +564,8 @@ export class SurfaceCleanerGame extends GameInstance {
             }
         }
 
-        this.ctx.fillStyle = 'green'
-        this.ctx.beginPath()
-
         this.flowers.draw(this.ctx, screenRect, cameraTopLeft)
-
-        this.ctx.fill()
+        this.buildGrid.draw(this.ctx, screenRect, cameraTopLeft)
 
         this.silos.forEach((silo) => {
             silo.draw(this.ctx, cameraTopLeft)

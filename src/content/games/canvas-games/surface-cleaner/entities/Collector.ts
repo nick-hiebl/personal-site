@@ -1,4 +1,5 @@
 import { approach, Vector } from '../../core/Vector'
+import type { ChunkWorld } from '../chunks/ChunkWorld'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
@@ -6,12 +7,20 @@ import type { CommonUpdate, SurfaceCleanerGame } from '../game'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
 
+import type { BuildGridWorld } from './BuildGrid'
 import { nextEntityId } from './entity-id'
 import type { Flower } from './Flower'
+import { Silo } from './Silo'
 
 type Bundle = {
     angle: number
     velocity: number
+}
+
+type Target<Entity> = {
+    pos: Vector
+    entity: Entity
+    waitTime: number
 }
 
 export class Collector {
@@ -21,7 +30,8 @@ export class Collector {
 
     cycleTimer: number = 0
 
-    target: Flower | undefined
+    target: Target<Flower> | undefined
+    siloTarget: Target<Silo> | undefined
     bundles: Bundle[]
 
     constructor(position: Vector, chunk: IntCoord) {
@@ -36,56 +46,48 @@ export class Collector {
         this.cycleTimer += elapsedTime
 
         let step: Vector | undefined
+        let movementTarget: Vector | undefined
 
-        if (this.target) {
-            const relativeChunks = this.target.chunk
-                .scale(game.flowers.scale).diff(this.chunk.scale(game.collectors.scale))
-            const relativePosition = relativeChunks
-                .add(this.target.position).diff(this.position)
+        const myPos = this.chunk.scale(game.collectors.scale).add(this.position)
 
-            const distance = relativePosition.magnitude()
-            if (distance <= CollectorSettings.collectRadius) {
-                this.target.takeFlower()
-                this.target = undefined
-                this.bundles.push({
-                    angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
-                    velocity: 0,
-                })
-            } else {
-                const speed = Math.min(CollectorSettings.speed / elapsedTime, distance)
-
-                step = relativePosition.scale(speed / distance)
-            }
-        } else if (this.bundles.length < CollectorSettings.carryLimit) {
-            let closest: Flower | undefined
-            let closestDistance: number | undefined
-
-            const myPos = this.position.add(this.chunk.scale(game.collectors.scale))
-
-            const nearbyRect = Rect.around(myPos, 300)
-
-            game.flowers.iterate(nearbyRect, (flowers, flowerChunk) => {
-                flowers.forEach((flower) => {
-                    if (!flower.hasFlower) {
-                        return
+        if (this.siloTarget) {
+            movementTarget = this.moveTo(myPos, this.siloTarget, (target) => {
+                if (target.waitTime <= elapsedTime) {
+                    if (this.bundles.length === 0) {
+                        this.siloTarget = undefined
+                    } else {
+                        this.bundles.splice(0, 1)
+                        target.waitTime = CollectorSettings.interactTime
                     }
-
-                    const relativeChunks = flowerChunk
-                        .scale(game.flowers.scale).diff(this.chunk.scale(game.collectors.scale))
-                    const relativePosition = relativeChunks
-                        .add(flower.position).diff(this.position)
-
-                    const distance = relativePosition.magnitude()
-
-                    if (!closest || closestDistance === undefined || distance < closestDistance) {
-                        closest = flower
-                        closestDistance = distance
-                        return
-                    }
-                })
+                } else {
+                    target.waitTime -= elapsedTime
+                }
             })
+        } else if (this.target) {
+            movementTarget = this.moveTo(myPos, this.target, (target, relativePosition) => {
+                if (target.waitTime <= elapsedTime) {
+                    target.entity.takeFlower()
+                    this.target = undefined
+                    this.bundles.push({
+                        angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
+                        velocity: 0,
+                    })
+                } else {
+                    target.waitTime -= elapsedTime
+                }
+            })
+        } else if (this.bundles.length < CollectorSettings.carryLimit) {
+            this.target = this.findClosestFlower(myPos, game.flowers)
+        } else {
+            this.siloTarget = this.findClosestSilo(myPos, game.buildGrid)
+        }
 
-            this.target = closest
+        if (movementTarget) {
+            const distance = movementTarget.magnitude()
+
+            const speed = Math.min(CollectorSettings.speed * elapsedTime / 1000, distance)
+
+            step = movementTarget.scale(speed / distance)
         }
 
         let velX = 0
@@ -95,7 +97,76 @@ export class Collector {
             velX = step.x
         }
 
-        const acc = this.bundles.map(({ angle }) => (-velX / 1 - angle) / 3)
+        this.updateCarrying(velX, elapsedTime)
+    }
+
+    moveTo<T>(
+        myPos: Vector,
+        target: Target<T>,
+        callback: (target: Target<T>, relativePosition: Vector) => void,
+    ): Vector | undefined {
+        const relativePosition = target.pos.diff(myPos)
+
+        const distance = relativePosition.magnitude()
+
+        if (distance <= CollectorSettings.collectRadius) {
+            callback(target, relativePosition)
+        } else {
+            return relativePosition
+        }
+    }
+
+    findClosestSilo(myPos: Vector, buildGrid: BuildGridWorld): Target<Silo> | undefined {
+        let closest: Target<Silo> | undefined
+        let closestDistance: number | undefined
+
+        const nearbyRect = Rect.around(myPos, 800)
+
+        buildGrid.findStructures<Silo>(nearbyRect, (buildable) => buildable instanceof Silo, (data) => {
+            const { pos, buildable: silo } = data
+
+            const distance = pos.diff(myPos).magnitude()
+
+            if (!closest || closestDistance === undefined || distance < closestDistance) {
+                closest = { pos, entity: silo, waitTime: CollectorSettings.interactTime }
+                closestDistance = distance
+            }
+        })
+
+        return closest
+    }
+
+    findClosestFlower(myPos: Vector, grid: ChunkWorld<Flower[]>): Target<Flower> | undefined {
+        let closest: Target<Flower> | undefined
+        let closestDistance: number | undefined
+
+        const nearbyRect = Rect.around(myPos, 300)
+
+        grid.iterate(nearbyRect, (flowers, flowerChunk) => {
+            flowers.forEach((flower) => {
+                if (!flower.hasFlower) {
+                    return
+                }
+
+                const pos = flowerChunk.scale(grid.scale)
+                    .add(flower.position)
+
+                const relativePosition = pos.diff(myPos)
+
+                const distance = relativePosition.magnitude()
+
+                if (!closest || closestDistance === undefined || distance < closestDistance) {
+                    closest = { entity: flower, pos, waitTime: CollectorSettings.interactTime }
+                    closestDistance = distance
+                }
+            })
+        })
+
+        return closest
+    }
+
+    updateCarrying(velX: number, elapsedTime: number) {
+        const acc = this.bundles.map(({ angle }) => (-velX / 3 - angle) / 3)
 
         for (let i = 0; i < this.bundles.length; i++) {
             const myAngle = this.bundles[i].angle
@@ -175,13 +246,15 @@ class CollectorSettingsC extends Settings {
     size: number
     collectRadius: number
     carryLimit: number
+    interactTime: number
 
     constructor() {
         super('Collector')
-        this.speed = 3
+        this.speed = 150
         this.size = 6
         this.collectRadius = 10
         this.carryLimit = 5
+        this.interactTime = 500
     }
 }
 

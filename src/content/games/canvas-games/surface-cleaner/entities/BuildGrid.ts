@@ -1,0 +1,118 @@
+import { Vector } from '../../core/Vector'
+import { IntCoord } from '../core/IntCoord'
+import { Map2D } from '../core/Map2D'
+import type { Rect } from '../core/Rect'
+import { BUNDLE_SCALE, BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
+
+type Buildable = {
+	id: number
+	type: string
+}
+
+type BuildableData<T = Buildable> = {
+	global: IntCoord
+	cell: IntCoord
+	buildable: T
+}
+
+export class BuildGridWorld {
+	map: Map2D<Map2D<Buildable>>
+	scale: number = BUNDLE_SCALE
+
+	buildMap: Map<number, BuildableData>
+
+	constructor() {
+		this.map = new Map2D()
+		this.buildMap = new Map()
+	}
+
+	getStructureAt(position: Vector): Buildable | undefined {
+		const { global, cell } = this.getCoordinates(position)
+
+		if (!this.map.hasCoord(global)) {
+			return
+		}
+
+		const grid = this.map.getCoord(global)!
+
+		const entry = grid.getCoord(cell)
+
+		return entry
+	}
+
+	placeStructureAt(position: Vector, buildable: Buildable, allowOverride?: boolean): void {
+		const { global, cell } = this.getCoordinates(position)
+
+		if (!this.map.hasCoord(global)) {
+			this.map.setCoord(global, new Map2D())
+		}
+
+		const grid = this.map.getCoord(global)!
+
+		if (grid.hasCoord(cell)) {
+			if (!allowOverride) {
+				throw Error('Overriding existing buildable at location')
+			}
+
+			this.buildMap.delete(grid.getCoord(cell)!.id)
+		}
+
+		console.log('Placed silo at', global, cell)
+
+		grid.setCoord(cell, buildable)
+		this.buildMap.set(buildable.id, { global, cell, buildable })
+
+		console.log(this)
+	}
+
+	getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {
+		const [x, y] = position.scale(1 / this.scale).toXY().map(Math.floor)
+
+		const positionWithinBundle = position.diff(new Vector(x, y).scale(BUNDLE_SCALE))
+		const [cellX, cellY] = positionWithinBundle.scale(1 / CELL_SIZE).toXY().map(Math.floor)
+
+		return {
+			global: new IntCoord(x, y),
+			cell: new IntCoord(cellX, cellY),
+		}
+	}
+
+	findStructures<T extends Buildable>(bounds: Rect, filter: (buildable: Buildable) => buildable is T, callback: (buildableData: BuildableData<T> & { pos: Vector }) => void): void
+	findStructures(bounds: Rect, filter: (buildable: Buildable) => boolean, callback: (buildableData: BuildableData & { pos: Vector }) => void): void
+
+	findStructures(bounds: Rect, filter: (buildable: Buildable) => boolean, callback: (buildableData: BuildableData & { pos: Vector }) => void): void {
+		const scaledRect = bounds.scale(1 / this.scale).floor()
+
+		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
+			chunk.forAll((buildable, cellX, cellY) => {
+				if (!filter(buildable)) {
+					return
+				}
+
+				const global = new IntCoord(bundleX, bundleY)
+				const cell = new IntCoord(cellX, cellY)
+
+				callback({
+					buildable,
+					global,
+					cell,
+					pos: global.scale(BUNDLE_SCALE).add(cell.scale(CELL_SIZE)),
+				})
+			})
+		})
+	}
+	
+	draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
+		const scaledRect = screenRect.scale(1 / this.scale).floor()
+
+		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
+			chunk.forAll((structure, cellX, cellY) => {
+				const pos = new Vector(cellX, cellY).scale(CELL_SIZE)
+					.add(new Vector(bundleX, bundleY).scale(BUNDLE_SCALE))
+					.diff(topLeft)
+				ctx.fillStyle = 'purple'
+				ctx.fillRect(...pos.toXY(), CELL_SIZE, CELL_SIZE)
+			})
+		})
+	}
+}

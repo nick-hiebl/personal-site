@@ -12,6 +12,7 @@ export class Silo {
     store: number
 
     id: number
+    type: 'silo' = 'silo'
     payloadTime: number
     storeBeforePayload: number
 
