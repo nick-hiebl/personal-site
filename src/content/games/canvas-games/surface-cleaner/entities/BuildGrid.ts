@@ -65,7 +65,7 @@ export class BuildGridWorld {
 		console.log(this)
 	}
 
-	getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {
+	private getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {
 		const [x, y] = position.scale(1 / this.scale).toXY().map(Math.floor)
 
 		const positionWithinBundle = position.diff(new Vector(x, y).scale(BUNDLE_SCALE))
@@ -96,7 +96,8 @@ export class BuildGridWorld {
 					buildable,
 					global,
 					cell,
-					pos: global.scale(BUNDLE_SCALE).add(cell.scale(CELL_SIZE)),
+					pos: global.scale(BUNDLE_SCALE)
+						.add(cell.scale(CELL_SIZE).add(new Vector(0.5, 0.5).scale(CELL_SIZE))),
 				})
 			})
 		})
