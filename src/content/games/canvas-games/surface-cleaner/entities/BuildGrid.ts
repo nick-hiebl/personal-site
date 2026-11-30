@@ -57,12 +57,8 @@ export class BuildGridWorld {
 			this.buildMap.delete(grid.getCoord(cell)!.id)
 		}
 
-		console.log('Placed silo at', global, cell)
-
 		grid.setCoord(cell, buildable)
 		this.buildMap.set(buildable.id, { global, cell, buildable })
-
-		console.log(this)
 	}
 
 	private getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {

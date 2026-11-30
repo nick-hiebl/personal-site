@@ -166,7 +166,7 @@ export class Collector {
     }
 
     updateCarrying(velX: number, elapsedTime: number) {
-        const acc = this.bundles.map(({ angle }) => (-velX / 3 - angle) / 3)
+        const acc = this.bundles.map(({ angle }) => (-velX * 0.33 - angle) * 0.2)
 
         for (let i = 0; i < this.bundles.length; i++) {
             const myAngle = this.bundles[i].angle
@@ -181,15 +181,15 @@ export class Collector {
 
                 const dist2 = (myAngle - otherAngle) * (myAngle - otherAngle)
 
-                netPush += Math.sign(myAngle - otherAngle) * 0.1 / (dist2 + 0.1)
+                netPush += Math.sign(myAngle - otherAngle) * 0.1 / (dist2 + 0.25)
             }
 
             acc[i] += netPush
         }
 
         for (let i = 0; i < this.bundles.length; i++) {
-            this.bundles[i].velocity = approach(this.bundles[i].velocity, 0, 0.02 / elapsedTime) + acc[i] / elapsedTime
-            this.bundles[i].angle += this.bundles[i].velocity / elapsedTime
+            this.bundles[i].velocity = approach(this.bundles[i].velocity, 0, 0.002 * elapsedTime) + acc[i] * elapsedTime * 0.02
+            this.bundles[i].angle += this.bundles[i].velocity * elapsedTime
             this.bundles[i].angle = Math.max(-Math.PI / 2, Math.min(this.bundles[i].angle, Math.PI / 2))
         }
     }
