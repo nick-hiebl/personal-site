@@ -517,7 +517,7 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        this.ctx.fillStyle = this.worldGrid.nextLayerColor()
+        this.ctx.fillStyle = 'black' // this.worldGrid.nextLayerColor()
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
 
         this.innerCtx.clearRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
@@ -530,19 +530,19 @@ export class SurfaceCleanerGame extends GameInstance {
         )
 
         {
-            const innerLeft = Math.floor(cameraTopLeft.x - EDGE_BUFFER)
-            const innerTop = Math.floor(cameraTopLeft.y - EDGE_BUFFER)
-            this.worldGrid.drawWorldGrid(
-                this.innerCtx,
-                new Vector(innerLeft, innerTop),
-                new Vector(innerLeft + WIDTH + 2 * EDGE_BUFFER, innerTop + HEIGHT + 2 * EDGE_BUFFER),
-            )
+            // const innerLeft = Math.floor(cameraTopLeft.x - EDGE_BUFFER)
+            // const innerTop = Math.floor(cameraTopLeft.y - EDGE_BUFFER)
+            // this.worldGrid.drawWorldGrid(
+            //     this.innerCtx,
+            //     new Vector(innerLeft, innerTop),
+            //     new Vector(innerLeft + WIDTH + 2 * EDGE_BUFFER, innerTop + HEIGHT + 2 * EDGE_BUFFER),
+            // )
 
-            this.innerCtx.globalCompositeOperation = 'source-in'
-            this.innerCtx.fillStyle = this.worldGrid.currentLayerColor()
-            this.innerCtx.fillRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
-            this.innerCtx.globalCompositeOperation = 'source-over'
-            this.ctx.drawImage(this.innerCanvas, innerLeft - cameraTopLeft.x, innerTop - cameraTopLeft.y, WIDTH + 2 * EDGE_BUFFER, HEIGHT + 2 * EDGE_BUFFER)
+            // this.innerCtx.globalCompositeOperation = 'source-in'
+            // this.innerCtx.fillStyle = this.worldGrid.currentLayerColor()
+            // this.innerCtx.fillRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
+            // this.innerCtx.globalCompositeOperation = 'source-over'
+            // this.ctx.drawImage(this.innerCanvas, innerLeft - cameraTopLeft.x, innerTop - cameraTopLeft.y, WIDTH + 2 * EDGE_BUFFER, HEIGHT + 2 * EDGE_BUFFER)
         }
 
         for (let x = Math.floor(cameraTopLeft.x / BUNDLE_SCALE); x <= Math.ceil((cameraTopLeft.x + this.canvas.width) / BUNDLE_SCALE); x++) {

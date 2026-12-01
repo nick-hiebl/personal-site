@@ -87,7 +87,7 @@ export class Collector {
         if (movementTarget) {
             const distance = movementTarget.magnitude()
 
-            const speed = Math.min(CollectorSettings.speed * elapsedTime / 1000, distance)
+            const speed = Math.min(this.speed * elapsedTime / 1000, distance)
 
             step = movementTarget.scale(speed / distance)
         }
@@ -116,6 +116,10 @@ export class Collector {
         } else {
             return relativePosition
         }
+    }
+
+    get speed(): number {
+        return CollectorSettings.speed * Math.exp(-0.04 * this.bundles.length)
     }
 
     findClosestSilo(myPos: Vector, buildGrid: BuildGridWorld): Target<Silo> | undefined {
