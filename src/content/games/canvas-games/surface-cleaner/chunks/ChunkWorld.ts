@@ -1,7 +1,7 @@
 import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
-import type { Rect } from '../core/Rect'
+import { Rect } from '../core/Rect'
 
 export type ChunkWorldCallback<Data> = (data: Data, coord: IntCoord, topLeft: Vector) => void
 
@@ -37,5 +37,9 @@ export class ChunkWorld<Data> {
         this.map.forAllInRect(spaceRect, (data, x, y) => {
             callback(data, new IntCoord(x, y), new Vector(x, y).scale(this.scale))
         })
+    }
+
+    protected getRectFor(x: number, y: number): Rect {
+        return new Rect(x * this.scale, y * this.scale, this.scale, this.scale)
     }
 }

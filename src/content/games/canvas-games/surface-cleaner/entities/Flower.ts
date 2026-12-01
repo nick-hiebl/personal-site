@@ -7,40 +7,51 @@ import { chooseRandomN } from '../utils/random'
 import { BUNDLE_SCALE } from '../world/constants'
 
 import { nextEntityId } from './entity-id'
+import type { Collectable } from './types'
 
 type Update = {
     elapsedTime: number
 }
 
-export class Flower {
+export class Flower implements Collectable {
     position: Vector
     id: number
     chunk: IntCoord
-    hasFlower: boolean
+    ready: boolean
     reflowerTime: number
+    assignment: number | undefined
 
     constructor(position: Vector, chunk: IntCoord) {
         this.position = position
         this.id = nextEntityId()
         this.chunk = chunk
-        this.hasFlower = true
+        this.ready = true
         this.reflowerTime = 0
     }
 
-    takeFlower(): void {
-        this.hasFlower = false
+    harvest(): void {
+        this.ready = false
         this.reflowerTime = FlowerSettings.reflowerTime
+        this.assignment = undefined
     }
 
     update({ elapsedTime }: Update): void {
-        if (!this.hasFlower) {
+        if (!this.ready) {
             if (this.reflowerTime < elapsedTime) {
-                this.hasFlower = true
+                this.ready = true
                 this.reflowerTime = 0
             } else {
                 this.reflowerTime -= elapsedTime
             }
         }
+    }
+
+    get available(): boolean {
+        return this.assignment === undefined
+    }
+
+    assign(id: number): void {
+        this.assignment = id
     }
 }
 
@@ -109,7 +120,7 @@ export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
         ctx.beginPath()
         this.iterate(screenRect, (flowers, _, cellPos) => {
             flowers.forEach((flower) => {
-                if (!flower.hasFlower) {
+                if (!flower.ready) {
                     return
                 }
 

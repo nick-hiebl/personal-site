@@ -9,8 +9,8 @@ import { BUNDLE_SCALE } from '../world/constants'
 
 import type { BuildGridWorld } from './BuildGrid'
 import { nextEntityId } from './entity-id'
-import type { Flower } from './Flower'
 import { Silo } from './Silo'
+import type { Collectable } from './types'
 
 type Bundle = {
     angle: number
@@ -30,7 +30,7 @@ export class Collector {
 
     cycleTimer: number = 0
 
-    target: Target<Flower> | undefined
+    target: Target<Collectable> | undefined
     siloTarget: Target<Silo> | undefined
     bundles: Bundle[]
 
@@ -65,10 +65,10 @@ export class Collector {
             })
         } else if (this.target) {
             movementTarget = this.moveTo(myPos, this.target, (target, relativePosition) => {
-                if (!target.entity.hasFlower) {
+                if (!target.entity.ready) {
                     this.target = undefined
                 } else if (target.waitTime <= elapsedTime) {
-                    target.entity.takeFlower()
+                    target.entity.harvest()
                     this.target = undefined
                     this.bundles.push({
                         angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
@@ -79,7 +79,8 @@ export class Collector {
                 }
             })
         } else if (this.bundles.length < CollectorSettings.carryLimit) {
-            this.target = this.findClosestFlower(myPos, game.flowers)
+            this.target = this.findClosestCollectable(myPos, game.collectables)
+            this.target?.entity.assign(this.id)
         } else {
             this.siloTarget = this.findClosestSilo(myPos, game.buildGrid)
         }
@@ -142,27 +143,27 @@ export class Collector {
         return closest
     }
 
-    findClosestFlower(myPos: Vector, grid: ChunkWorld<Flower[]>): Target<Flower> | undefined {
-        let closest: Target<Flower> | undefined
+    findClosestCollectable(myPos: Vector, grid: ChunkWorld<Collectable[]>): Target<Collectable> | undefined {
+        let closest: Target<Collectable> | undefined
         let closestDistance: number | undefined
 
         const nearbyRect = Rect.around(myPos, 300)
 
-        grid.iterate(nearbyRect, (flowers, flowerChunk) => {
-            flowers.forEach((flower) => {
-                if (!flower.hasFlower) {
+        grid.iterate(nearbyRect, (items, flowerChunk) => {
+            items.forEach((item) => {
+                if (!item.ready || !item.available) {
                     return
                 }
 
                 const pos = flowerChunk.scale(grid.scale)
-                    .add(flower.position)
+                    .add(item.position)
 
                 const relativePosition = pos.diff(myPos)
 
                 const distance = relativePosition.magnitude()
 
                 if (!closest || closestDistance === undefined || distance < closestDistance) {
-                    closest = { entity: flower, pos, waitTime: CollectorSettings.interactTime }
+                    closest = { entity: item, pos, waitTime: CollectorSettings.interactTime }
                     closestDistance = distance
                 }
             })

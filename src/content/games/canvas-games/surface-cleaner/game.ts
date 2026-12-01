@@ -3,6 +3,7 @@ import { randInt } from '../core/random'
 import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
+import { CollectableChunkWorld } from './chunks/CollectableChunkWorld'
 import { Rect } from './core/Rect'
 import { BuildGridWorld } from './entities/BuildGrid'
 import { Collector, CollectorChunkWorld, CollectorSettings } from './entities/Collector'
@@ -72,7 +73,7 @@ export class SurfaceCleanerGame extends GameInstance {
     gameTime: number = 0
 
     worldGrid: WorldGrid
-    flowers: FlowerChunkWorld
+    collectables: CollectableChunkWorld
     collectors: CollectorChunkWorld
     buildGrid: BuildGridWorld
 
@@ -155,7 +156,7 @@ export class SurfaceCleanerGame extends GameInstance {
                 color: '#ecc685',
             },
         ])
-        this.flowers = new FlowerChunkWorld()
+        this.collectables = new CollectableChunkWorld()
         this.collectors = new CollectorChunkWorld()
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
@@ -368,7 +369,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.gameTime += elapsedTime
 
-        this.flowers.init(Rect.around(this.players[0].position, WIDTH))
+        this.collectables.init(Rect.around(this.players[0].position, WIDTH))
 
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
@@ -405,7 +406,7 @@ export class SurfaceCleanerGame extends GameInstance {
         })
 
         this.robots = this.robots.filter((robot) => !robot.dead)
-        this.flowers.update({ elapsedTime })
+        this.collectables.update({ elapsedTime })
         this.collectors.update({ elapsedTime, game: this })
 
         this.players.forEach((player, playerIndex) => {
@@ -551,7 +552,7 @@ export class SurfaceCleanerGame extends GameInstance {
             }
         }
 
-        this.flowers.draw(this.ctx, screenRect, cameraTopLeft)
+        this.collectables.draw(this.ctx, screenRect, cameraTopLeft)
         this.buildGrid.draw(this.ctx, screenRect, cameraTopLeft)
 
         this.silos.forEach((silo) => {
