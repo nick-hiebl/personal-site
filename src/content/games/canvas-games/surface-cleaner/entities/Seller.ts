@@ -3,13 +3,14 @@ import type { SurfaceCleanerGame } from '../game'
 
 import { nextEntityId } from './entity-id';
 
-const SELL_DISTANCE = 32
+export const SELL_DISTANCE = 32
 
 let TEXT_SIZE: { width: number; height: number } | null = null
 
 export class Seller {
     position: Vector
     id: number
+    type: 'store' = 'store'
 
     active: boolean
 

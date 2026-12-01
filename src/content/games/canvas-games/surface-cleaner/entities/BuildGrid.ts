@@ -2,7 +2,9 @@ import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
-import { BUNDLE_SCALE, BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
+import { BUNDLE_SCALE, CELL_SIZE } from '../world/constants'
+
+import { Silo } from './Silo'
 
 type Buildable = {
 	id: number
@@ -15,15 +17,24 @@ type BuildableData<T = Buildable> = {
 	buildable: T
 }
 
+type RareStructureKey = 'store'
+
+const RARE_STRUCTURES: RareStructureKey[] = ['store']
+
+type RareMaps = Map<RareStructureKey, number[]>
+
 export class BuildGridWorld {
 	map: Map2D<Map2D<Buildable>>
 	scale: number = BUNDLE_SCALE
 
 	buildMap: Map<number, BuildableData>
+	rareMaps: RareMaps
 
 	constructor() {
 		this.map = new Map2D()
 		this.buildMap = new Map()
+
+		this.rareMaps = new Map()
 	}
 
 	getStructureAt(position: Vector): Buildable | undefined {
@@ -59,6 +70,16 @@ export class BuildGridWorld {
 
 		grid.setCoord(cell, buildable)
 		this.buildMap.set(buildable.id, { global, cell, buildable })
+
+		if (RARE_STRUCTURES.includes(buildable.type as RareStructureKey)) {
+			const type = buildable.type as RareStructureKey
+
+			if (!this.rareMaps.has(type)) {
+				this.rareMaps.set(type, [])
+			}
+
+			this.rareMaps.get(type)!.push(buildable.id)
+		}
 	}
 
 	private getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {
@@ -98,6 +119,27 @@ export class BuildGridWorld {
 			})
 		})
 	}
+
+	getRareStructures<T extends Buildable>(key: RareStructureKey): (BuildableData<T> & { pos: Vector })[] {
+		const allIds = this.rareMaps.get(key) ?? []
+
+		return allIds.map((id) => {
+			const buildable = this.buildMap.get(id)
+
+			if (!buildable) {
+				console.warn('ID in rareMap but not in buildMap')
+				return
+			}
+
+			const pos = buildable.global.scale(BUNDLE_SCALE)
+				.add(buildable.cell.scale(CELL_SIZE).add(new Vector(0.5, 0.5).scale(CELL_SIZE)))
+
+			return {
+				...(buildable as BuildableData<T>),
+				pos,
+			}
+		}).filter(x => !!x)
+	}
 	
 	draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
 		const scaledRect = screenRect.scale(1 / this.scale).floor()
@@ -107,7 +149,7 @@ export class BuildGridWorld {
 				const pos = new Vector(cellX, cellY).scale(CELL_SIZE)
 					.add(new Vector(bundleX, bundleY).scale(BUNDLE_SCALE))
 					.diff(topLeft)
-				ctx.fillStyle = 'purple'
+				ctx.fillStyle = structure instanceof Silo ? 'purple' : 'red'
 				ctx.fillRect(...pos.toXY(), CELL_SIZE, CELL_SIZE)
 			})
 		})

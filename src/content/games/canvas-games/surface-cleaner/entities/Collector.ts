@@ -65,7 +65,9 @@ export class Collector {
             })
         } else if (this.target) {
             movementTarget = this.moveTo(myPos, this.target, (target, relativePosition) => {
-                if (target.waitTime <= elapsedTime) {
+                if (!target.entity.hasFlower) {
+                    this.target = undefined
+                } else if (target.waitTime <= elapsedTime) {
                     target.entity.takeFlower()
                     this.target = undefined
                     this.bundles.push({
@@ -227,11 +229,6 @@ type Update = {
 export class CollectorChunkWorld extends EntityChunkWorld<Update, Collector> {
     constructor() {
         super(BUNDLE_SCALE * 0.1523423)
-
-        this.insertEntity(
-            new Vector(400 * BUNDLE_SCALE + 2, 300 * BUNDLE_SCALE + 2),
-            (pos, chunk) => new Collector(pos, chunk),
-        )
     }
 
     draw(ctx: CanvasRenderingContext2D, rect: Rect, topLeft: Vector): void {
@@ -239,10 +236,15 @@ export class CollectorChunkWorld extends EntityChunkWorld<Update, Collector> {
             collector.draw(ctx, topLeft, this.scale)
         })
     }
+
+    insertEntity(targetPos: Vector): void {
+        super.insertEntity(targetPos, (pos, chunk) => new Collector(pos, chunk))
+    }
 }
 
 class CollectorSettingsC extends Settings {
     speed: number
+    cost: number
     size: number
     collectRadius: number
     carryLimit: number
@@ -251,6 +253,7 @@ class CollectorSettingsC extends Settings {
     constructor() {
         super('Collector')
         this.speed = 150
+        this.cost = 0.5
         this.size = 6
         this.collectRadius = 10
         this.carryLimit = 5

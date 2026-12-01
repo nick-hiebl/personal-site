@@ -5,11 +5,11 @@ import { Vector } from '../core/Vector'
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { Rect } from './core/Rect'
 import { BuildGridWorld } from './entities/BuildGrid'
-import { CollectorChunkWorld } from './entities/Collector'
+import { Collector, CollectorChunkWorld, CollectorSettings } from './entities/Collector'
 import { FlowerChunkWorld } from './entities/Flower'
 import { Player } from './entities/Player'
 import { Robot } from './entities/Robot'
-import { Seller } from './entities/Seller'
+import { SELL_DISTANCE, Seller } from './entities/Seller'
 import { Silo } from './entities/Silo'
 import { RobotSettings } from './settings/RobotSettings'
 import { SiloSettings } from './settings/SiloSettings'
@@ -79,7 +79,7 @@ export class SurfaceCleanerGame extends GameInstance {
     camera: Vector
 
     players: Player[]
-    stores: Seller[]
+
     robots: Robot[]
     silos: Silo[]
 
@@ -160,12 +160,9 @@ export class SurfaceCleanerGame extends GameInstance {
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
 
+        this.buildGrid.placeStructureAt(origin, new Seller(Vector.zero))
         this.players = [
             new Player(origin),
-        ]
-
-        this.stores = [
-            new Seller(origin),
         ]
 
         this.robots = []
@@ -343,33 +340,25 @@ export class SurfaceCleanerGame extends GameInstance {
 
         switch (selected) {
             case 'robot':
-                // if (this.money >= RobotSettings.cost) {
-                //     this.money -= RobotSettings.cost
-                //     const robot = new Robot(worldPos)
-                //     this.entityMap.set(robot.id, robot)
-                //     this.robots.push(robot)
-                // }
-                // break
+                if (this.money >= CollectorSettings.cost) {
+                    this.money -= CollectorSettings.cost
+                    this.collectors.insertEntity(targetPos)
+                }
+                break
             case 'silo':
                 if (this.money >= SiloSettings.cost) {
                     this.money -= SiloSettings.cost
-                    // const silo = new Silo(worldPos)
                     const silo = new Silo(new Vector(0, 0))
-                    // this.entityMap.set(silo.id, silo)
-                    // this.worldGrid.placeStructureAt(targetPos, silo.id)
-                    // this.silos.push(silo)
                     this.buildGrid.placeStructureAt(targetPos, silo)
                 }
                 break
             case 'store':
-                // if (this.money >= StoreSettings.cost) {
-                //     this.money -= StoreSettings.cost
-                //     const store = new Seller(worldPos)
-                //     this.entityMap.set(store.id, store)
-                //     this.worldGrid.placeStructureAt(targetPos, store.id)
-                //     this.stores.push(store)
-                // }
-                // break
+                if (this.money >= StoreSettings.cost) {
+                    this.money -= StoreSettings.cost
+                    const store = new Seller(new Vector(0, 0))
+                    this.buildGrid.placeStructureAt(targetPos, store)
+                }
+                break
         }
     }
 
@@ -436,15 +425,16 @@ export class SurfaceCleanerGame extends GameInstance {
             }
         })
 
-        this.stores.forEach((entity) => {
-            entity.update(elapsedTime, this)
-        })
-
-        this.silos.forEach((entity) => {
-            entity.update(elapsedTime, this)
-        })
-
-        const someShopActive = this.stores.some((entity) => entity instanceof Seller && entity.active)
+        let someShopActive = false
+        this.buildGrid.findStructures<Seller>(
+            Rect.around(this.players[0].position, SELL_DISTANCE),
+            (s) => s instanceof Seller,
+            (target) => {
+                if (this.players[0].position.diff(target.pos).magnitude() <= SELL_DISTANCE) {
+                    someShopActive = true
+                }
+            },
+        )
 
         if (this.money !== this.lastMoney) {
             this.store.onUpdateMoney(this.money)
@@ -517,9 +507,6 @@ export class SurfaceCleanerGame extends GameInstance {
         this.ctx.fillStyle = 'green'
         drawAtPositions(this.robots, 4)
 
-        this.ctx.fillStyle = 'red'
-        drawAtPositions(this.stores, 5)
-
         this.ctx.fillStyle = '#0088ff'
         drawAtPositions(this.players, 5)
     }
@@ -571,10 +558,6 @@ export class SurfaceCleanerGame extends GameInstance {
             silo.draw(this.ctx, cameraTopLeft)
         })
 
-        this.stores.forEach((entity) => {
-            entity.draw(this.ctx, cameraTopLeft)
-        })
-
         this.robots.forEach((robot) => {
             robot.draw(this.ctx, cameraTopLeft)
         })
@@ -589,15 +572,26 @@ export class SurfaceCleanerGame extends GameInstance {
         const mainPlayer = this.players[0]
 
         if (mainPlayer) {
-            const closestStore = this.stores.reduce((closest, store) => {
-                const closestDist = closest.position.diff(mainPlayer.position).magnitude()
-                const thisDist = store.position.diff(mainPlayer.position).magnitude()
+            const closest = this.buildGrid.getRareStructures<Seller>('store')
+                .reduce<{ store: Seller; pos: Vector; distance: number } | undefined>(
+                    (closest, { buildable: store, pos }) => {
+                        const distance = mainPlayer.position.diff(pos).magnitude()
 
-                return thisDist < closestDist ? store : closest
-            })
+                        if (!closest || distance < closest.distance) {
+                            return {
+                                store,
+                                pos,
+                                distance: mainPlayer.position.diff(pos).magnitude(),
+                            }
+                        }
 
-            if (closestStore) {
-                const vectorTo = closestStore.position.diff(mainPlayer.position)
+                        return closest
+                    },
+                    undefined,
+                )
+
+            if (closest) {
+                const vectorTo = closest.pos.diff(mainPlayer.position)
 
                 if (vectorTo.magnitude() > 1000) {
                     const angleTo = Math.atan2(vectorTo.y, vectorTo.x)

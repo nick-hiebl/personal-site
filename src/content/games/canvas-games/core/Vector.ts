@@ -34,6 +34,10 @@ export class Vector {
     toXY(): [number, number] {
         return [this.x, this.y]
     }
+
+    static get zero() {
+        return new Vector(0, 0)
+    }
 }
 
 export const approach = (current: number, target: number, step: number): number => {
