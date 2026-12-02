@@ -1,4 +1,5 @@
 import { approach, Vector } from '../../core/Vector'
+import { spritesheet } from '../assets'
 import type { ChunkWorld } from '../chunks/ChunkWorld'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
@@ -213,9 +214,14 @@ export class Collector {
 
         const p = this.position.add(this.chunk.scale(chunkScale)).diff(topLeft)
 
-        ctx.fillRect(
-            p.x - CollectorSettings.size,
-            p.y - 1 * Math.max(0, Math.sin(this.cycleTimer / 200)),
+        ctx.drawImage(
+            spritesheet,
+            0,
+            0,
+            16,
+            16,
+            Math.round(p.x - CollectorSettings.size),
+            Math.round(p.y - CollectorSettings.size),
             CollectorSettings.size * 2,
             CollectorSettings.size * 2,
         )
@@ -266,8 +272,8 @@ class CollectorSettingsC extends Settings {
         super('Collector')
         this.speed = 150
         this.cost = 0.5
-        this.size = 6
-        this.collectRadius = 10
+        this.size = 8
+        this.collectRadius = 16
         this.carryLimit = 5
         this.interactTime = 500
     }
