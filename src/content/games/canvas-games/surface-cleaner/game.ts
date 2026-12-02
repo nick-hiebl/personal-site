@@ -518,7 +518,7 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        this.ctx.fillStyle = 'black' // this.worldGrid.nextLayerColor()
+        this.ctx.fillStyle = '#222' // this.worldGrid.nextLayerColor()
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
 
         this.innerCtx.clearRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
