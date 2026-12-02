@@ -2,6 +2,7 @@ import { Vector } from '../../core/Vector'
 import { ChunkWorld } from '../chunks/ChunkWorld'
 import { IntCoord } from '../core/IntCoord'
 import type { Rect } from '../core/Rect'
+import type { Item } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { chooseRandomN } from '../utils/random'
 import { BUNDLE_SCALE } from '../world/constants'
@@ -29,10 +30,14 @@ export class Flower implements Collectable {
         this.reflowerTime = 0
     }
 
-    harvest(): void {
+    harvest(): Item {
         this.ready = false
         this.reflowerTime = FlowerSettings.reflowerTime
         this.assignment = undefined
+
+        return {
+            type: 'flower',
+        }
     }
 
     update({ elapsedTime }: Update): void {

@@ -1,14 +1,15 @@
 import { lerp } from '../../core/animation'
-import type { Vector } from '../../core/Vector'
 import type { SurfaceCleanerGame } from '../game'
+import type { Item, ItemType } from '../items/types'
 import { SiloSettings } from '../settings/SiloSettings'
+import { CELL_SIZE } from '../world/constants'
 
 import { nextEntityId } from './entity-id'
+import type { Buildable, Droppable } from './types'
 
 const ACTIVITY_RADIUS = 40
 
-export class Silo {
-    position: Vector
+export class Silo implements Buildable, Droppable {
     store: number
 
     id: number
@@ -16,14 +17,25 @@ export class Silo {
     payloadTime: number
     storeBeforePayload: number
 
-    constructor(position: Vector) {
-        this.position = position
+    constructor() {
         this.store = 0
 
         this.id = nextEntityId()
 
         this.payloadTime = 0
         this.storeBeforePayload = 0
+    }
+
+    accepts(item: ItemType): boolean {
+        return true
+    }
+
+    hasRoom(type: ItemType): boolean {
+        return true
+    }
+
+    deposit(item: Item): void {
+        // Do nothing for now
     }
 
     update(elapsedTime: number, game: SurfaceCleanerGame) {
@@ -38,17 +50,6 @@ export class Silo {
             this.payloadTime -= elapsedTime
             return
         }
-
-        game.players.forEach((player) => {
-            if (this.position.diff(player.position).magnitude() < ACTIVITY_RADIUS) {
-                if (player.store > 0) {
-                    const transferAmount = Math.min(elapsedTime * SiloSettings.transferRate, player.store)
-
-                    player.store -= transferAmount
-                    this.store += transferAmount
-                }
-            }
-        })
     }
 
     triggerAnimation(adding: number) {
@@ -61,14 +62,14 @@ export class Silo {
         this.payloadTime = SiloSettings.payloadTime
     }
 
-    draw(ctx: CanvasRenderingContext2D, topLeft: Vector) {
+    draw(ctx: CanvasRenderingContext2D) {
         ctx.fillStyle = this.payloadTime > 0
             ? '#660066'
             : 'purple'
         ctx.beginPath()
         ctx.arc(
-            this.position.x - topLeft.x,
-            this.position.y - topLeft.y,
+            CELL_SIZE / 2,
+            CELL_SIZE / 2,
             ACTIVITY_RADIUS / 2,
             0,
             2 * Math.PI,
@@ -86,13 +87,13 @@ export class Silo {
         ctx.fillStyle = '#00000044'
         ctx.beginPath()
         ctx.arc(
-            this.position.x - topLeft.x,
-            this.position.y - topLeft.y,
+            CELL_SIZE / 2,
+            CELL_SIZE / 2,
             ACTIVITY_RADIUS / 2.2,
             0,
             2 * Math.PI * progressFraction,
         )
-        ctx.lineTo(this.position.x - topLeft.x, this.position.y - topLeft.y)
+        ctx.lineTo(CELL_SIZE / 2, CELL_SIZE / 2)
         ctx.fill()
     }
 }

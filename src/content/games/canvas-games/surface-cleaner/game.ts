@@ -6,10 +6,8 @@ import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { CollectableChunkWorld } from './chunks/CollectableChunkWorld'
 import { Rect } from './core/Rect'
 import { BuildGridWorld } from './entities/BuildGrid'
-import { Collector, CollectorChunkWorld, CollectorSettings } from './entities/Collector'
-import { FlowerChunkWorld } from './entities/Flower'
+import { CollectorChunkWorld, CollectorSettings } from './entities/Collector'
 import { Player } from './entities/Player'
-import { Robot } from './entities/Robot'
 import { SELL_DISTANCE, Seller } from './entities/Seller'
 import { Silo } from './entities/Silo'
 import { RobotSettings } from './settings/RobotSettings'
@@ -80,11 +78,6 @@ export class SurfaceCleanerGame extends GameInstance {
     camera: Vector
 
     players: Player[]
-
-    robots: Robot[]
-    silos: Silo[]
-
-    entityMap: Map<number, Silo | Robot | Seller>
 
     sellRate: number
     conversionRate: number
@@ -161,15 +154,10 @@ export class SurfaceCleanerGame extends GameInstance {
 
         const origin = new Vector((FULL_WORLD_WIDTH + BUNDLE_SIZE * CELL_SIZE) / 2, (FULL_WORLD_HEIGHT + BUNDLE_SIZE * CELL_SIZE) / 2)
 
-        this.buildGrid.placeStructureAt(origin, new Seller(Vector.zero))
+        this.buildGrid.placeStructureAt(origin, new Seller())
         this.players = [
             new Player(origin),
         ]
-
-        this.robots = []
-        this.silos = []
-
-        this.entityMap = new Map()
 
         this.sellRate = SELL_RATE
         this.conversionRate = 1
@@ -349,14 +337,14 @@ export class SurfaceCleanerGame extends GameInstance {
             case 'silo':
                 if (this.money >= SiloSettings.cost) {
                     this.money -= SiloSettings.cost
-                    const silo = new Silo(new Vector(0, 0))
+                    const silo = new Silo()
                     this.buildGrid.placeStructureAt(targetPos, silo)
                 }
                 break
             case 'store':
                 if (this.money >= StoreSettings.cost) {
                     this.money -= StoreSettings.cost
-                    const store = new Seller(new Vector(0, 0))
+                    const store = new Seller()
                     this.buildGrid.placeStructureAt(targetPos, store)
                 }
                 break
@@ -377,35 +365,10 @@ export class SurfaceCleanerGame extends GameInstance {
             this.zoomLevel = Math.max(0, Math.min(this.zoomLevel + zoomStep * elapsedTime / 1000, 1))
         }
 
-        if (this.worldGrid.remainingBundles <= 0) {
-            const newLeveled = this.worldGrid.goToNextLayer()
-
-            if (newLeveled) {
-                this.robots.forEach((robot) => {
-                    robot.resetState()
-                })
-            }
-        }
-
         if (this.players[0]) {
             this.camera = this.players[0].position
         }
 
-        // Randomising robot processing order so each robot has a chance at claiming the first free silo availability
-        const firstRobotIndex = randInt(0, this.robots.length)
-        const robotsList = this.robots.slice(firstRobotIndex).concat(this.robots.slice(0, firstRobotIndex))
-        robotsList.forEach((robot) => {
-            robot.update(elapsedTime, this)
-
-            if (robot.store < RobotSettings.storeCap) {
-                const clearedCells = this.worldGrid.clearCells(...robot.getBoundingBox())
-                robot.store += clearedCells
-
-                this.clearedCells += clearedCells
-            }
-        })
-
-        this.robots = this.robots.filter((robot) => !robot.dead)
         this.collectables.update({ elapsedTime })
         this.collectors.update({ elapsedTime, game: this })
 
@@ -502,12 +465,6 @@ export class SurfaceCleanerGame extends GameInstance {
             this.ctx.fill()
         }
 
-        this.ctx.fillStyle = 'purple'
-        drawAtPositions(this.silos, 4)
-
-        this.ctx.fillStyle = 'green'
-        drawAtPositions(this.robots, 4)
-
         this.ctx.fillStyle = '#0088ff'
         drawAtPositions(this.players, 5)
     }
@@ -554,14 +511,6 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.collectables.draw(this.ctx, screenRect, cameraTopLeft)
         this.buildGrid.draw(this.ctx, screenRect, cameraTopLeft)
-
-        this.silos.forEach((silo) => {
-            silo.draw(this.ctx, cameraTopLeft)
-        })
-
-        this.robots.forEach((robot) => {
-            robot.draw(this.ctx, cameraTopLeft)
-        })
 
         this.collectors.draw(this.ctx, screenRect, cameraTopLeft)
 

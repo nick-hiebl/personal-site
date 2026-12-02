@@ -1,48 +1,35 @@
 import { Vector } from '../../core/Vector'
 import type { SurfaceCleanerGame } from '../game'
+import { CELL_SIZE } from '../world/constants';
 
 import { nextEntityId } from './entity-id';
+import type { Buildable } from './types';
 
 export const SELL_DISTANCE = 32
 
 let TEXT_SIZE: { width: number; height: number } | null = null
 
-export class Seller {
-    position: Vector
+export class Seller implements Buildable {
     id: number
     type: 'store' = 'store'
 
     active: boolean
 
-    constructor(position: Vector) {
-        this.position = position
+    constructor() {
         this.id = nextEntityId()
         this.active = false
     }
 
     update(elapsedTime: number, game: SurfaceCleanerGame) {
-        this.active = false
-
-        game.players.forEach((player) => {
-            if (this.position.diff(player.position).magnitude() < SELL_DISTANCE) {
-                if (player.store > 0) {
-                    const sellAmount = Math.min(elapsedTime * game.sellRate, player.store)
-    
-                    player.store -= sellAmount
-                    game.money += sellAmount * game.conversionRate / 1000
-                }
-
-                this.active = true
-            }
-        })
+        // Nothing to do currently
     }
 
-    draw(ctx: CanvasRenderingContext2D, topLeft: Vector) {
+    draw(ctx: CanvasRenderingContext2D) {
         ctx.fillStyle = 'red'
         ctx.beginPath()
         ctx.arc(
-            this.position.x - topLeft.x,
-            this.position.y - topLeft.y,
+            CELL_SIZE / 2,
+            CELL_SIZE / 2,
             SELL_DISTANCE / 2,
             0,
             2 * Math.PI
@@ -60,6 +47,6 @@ export class Seller {
             }
         }
 
-        ctx.fillText('$', this.position.x - topLeft.x - TEXT_SIZE.width / 2, this.position.y - topLeft.y + TEXT_SIZE.height / 2)
+        ctx.fillText('$', CELL_SIZE / 2 - TEXT_SIZE.width / 2, CELL_SIZE / 2+ TEXT_SIZE.height / 2)
     }
 }

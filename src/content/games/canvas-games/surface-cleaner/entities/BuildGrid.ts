@@ -4,12 +4,7 @@ import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
 import { BUNDLE_SCALE, CELL_SIZE } from '../world/constants'
 
-import { Silo } from './Silo'
-
-type Buildable = {
-	id: number
-	type: string
-}
+import type { Buildable } from './types'
 
 type BuildableData<T = Buildable> = {
 	global: IntCoord
@@ -145,13 +140,20 @@ export class BuildGridWorld {
 		const scaledRect = screenRect.scale(1 / this.scale).floor()
 
 		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
+			ctx.translate(bundleX * BUNDLE_SCALE, bundleY * BUNDLE_SCALE)
+
 			chunk.forAll((structure, cellX, cellY) => {
 				const pos = new Vector(cellX, cellY).scale(CELL_SIZE)
-					.add(new Vector(bundleX, bundleY).scale(BUNDLE_SCALE))
 					.diff(topLeft)
-				ctx.fillStyle = structure instanceof Silo ? 'purple' : 'red'
-				ctx.fillRect(...pos.toXY(), CELL_SIZE, CELL_SIZE)
+
+				ctx.translate(pos.x, pos.y)
+
+				structure.draw(ctx)
+
+				ctx.translate(-pos.x, -pos.y)
 			})
+
+			ctx.translate(-bundleX * BUNDLE_SCALE, -bundleY * BUNDLE_SCALE)
 		})
 	}
 }

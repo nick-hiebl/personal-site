@@ -4,17 +4,19 @@ import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
 import type { CommonUpdate, SurfaceCleanerGame } from '../game'
+import type { Item } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
 
 import type { BuildGridWorld } from './BuildGrid'
 import { nextEntityId } from './entity-id'
 import { Silo } from './Silo'
-import type { Collectable } from './types'
+import type { Collectable, Droppable } from './types'
 
 type Bundle = {
     angle: number
     velocity: number
+    item: Item
 }
 
 type Target<Entity> = {
@@ -31,7 +33,7 @@ export class Collector {
     cycleTimer: number = 0
 
     target: Target<Collectable> | undefined
-    siloTarget: Target<Silo> | undefined
+    siloTarget: Target<Droppable> | undefined
     bundles: Bundle[]
 
     constructor(position: Vector, chunk: IntCoord) {
@@ -68,11 +70,12 @@ export class Collector {
                 if (!target.entity.ready) {
                     this.target = undefined
                 } else if (target.waitTime <= elapsedTime) {
-                    target.entity.harvest()
+                    const item = target.entity.harvest()
                     this.target = undefined
                     this.bundles.push({
                         angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
                         velocity: 0,
+                        item,
                     })
                 } else {
                     target.waitTime -= elapsedTime
@@ -123,14 +126,18 @@ export class Collector {
         return CollectorSettings.speed * Math.exp(-0.04 * this.bundles.length)
     }
 
-    findClosestSilo(myPos: Vector, buildGrid: BuildGridWorld): Target<Silo> | undefined {
-        let closest: Target<Silo> | undefined
+    findClosestSilo(myPos: Vector, buildGrid: BuildGridWorld): Target<Droppable> | undefined {
+        let closest: Target<Droppable> | undefined
         let closestDistance: number | undefined
 
         const nearbyRect = Rect.around(myPos, 800)
 
         buildGrid.findStructures<Silo>(nearbyRect, (buildable) => buildable instanceof Silo, (data) => {
             const { pos, buildable: silo } = data
+
+            if (!this.bundles.some((bundle) => silo.accepts(bundle.item.type) && silo.hasRoom(bundle.item.type))) {
+                return
+            }
 
             const distance = pos.diff(myPos).magnitude()
 
