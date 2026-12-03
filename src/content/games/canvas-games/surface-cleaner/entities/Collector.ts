@@ -72,7 +72,7 @@ export class Collector {
                     this.target = undefined
                 } else if (target.waitTime <= elapsedTime) {
                     const item = target.entity.harvest(this.id)
-                    this.target = undefined
+                    target.waitTime = CollectorSettings.interactTime
                     this.bundles.push({
                         angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
                         velocity: 0,

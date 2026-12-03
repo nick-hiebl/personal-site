@@ -2,6 +2,7 @@ import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
 import { Flower, FlowerChunkWorld } from '../entities/Flower'
+import { Tree, TreeChunkWorld } from '../entities/Tree'
 import type { Collectable } from '../entities/types'
 import { BUNDLE_SCALE } from '../world/constants'
 
@@ -14,15 +15,18 @@ type PosChunk = {
 
 export class CollectableChunkWorld extends ChunkWorld<Collectable[]> {
     flowers: FlowerChunkWorld
+    trees: TreeChunkWorld
 
     constructor() {
         super(BUNDLE_SCALE * 4)
 
         this.flowers = new FlowerChunkWorld()
+        this.trees = new TreeChunkWorld()
     }
 
     init(rect: Rect): void {
         this.flowers.init(rect)
+        this.trees.init(rect)
 
         super.init(rect, (x, y) => {
             const chunk = new IntCoord(x, y)
@@ -34,12 +38,21 @@ export class CollectableChunkWorld extends ChunkWorld<Collectable[]> {
             const items: Collectable[] = []
 
             this.flowers.iterate(rect, (flowers, _, flowerChunkTopLeft) => {
-                const positions = flowers.map<PosChunk>((flower) => ({
-                    pos: flower.position.add(flowerChunkTopLeft).diff(currentChunkTopLeft),
+                const positions = flowers.map<PosChunk>((position) => ({
+                    pos: position.add(flowerChunkTopLeft).diff(currentChunkTopLeft),
                     chunk,
                 })).filter((f) => baseRect.contains(f.pos))
 
-                items.push(...positions.map<Flower>(({ pos, chunk }) => new Flower(pos, chunk)))
+                items.push(...positions.map(({ pos, chunk }) => new Flower(pos, chunk)))
+            })
+
+            this.trees.iterate(rect, (trees, _, treeChunkTopLeft) => {
+                const positions = trees.map<PosChunk>((position) => ({
+                    pos: position.add(treeChunkTopLeft).diff(currentChunkTopLeft),
+                    chunk,
+                })).filter((f) => baseRect.contains(f.pos))
+
+                items.push(...positions.map(({ pos, chunk }) => new Tree(pos, chunk)))
             })
 
             return items
@@ -55,11 +68,11 @@ export class CollectableChunkWorld extends ChunkWorld<Collectable[]> {
     }
 
     draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
-        this.iterate(screenRect, (flowers, _, cellPos) => {
+        this.iterate(screenRect, (collectables, _, cellPos) => {
             ctx.translate(...cellPos.diff(topLeft).toXY())
 
-            flowers.forEach((flower) => {
-                flower.draw(ctx)
+            collectables.forEach((collectable) => {
+                collectable.draw(ctx)
             })
 
             ctx.translate(...cellPos.diff(topLeft).scale(-1).toXY())

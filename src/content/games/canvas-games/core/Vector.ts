@@ -35,6 +35,10 @@ export class Vector {
         return [this.x, this.y]
     }
 
+    round(): Vector {
+        return new Vector(Math.round(this.x), Math.round(this.y))
+    }
+
     static get zero() {
         return new Vector(0, 0)
     }

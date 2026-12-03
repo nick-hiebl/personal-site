@@ -81,22 +81,21 @@ export class Flower implements Collectable {
             0,
             16,
             16,
-            Math.round(this.position.x) - 8,
-            Math.round(this.position.y) - 16,
+            this.position.x - 8,
+            this.position.y - 16,
             16,
             16,
         )
     }
 }
 
-export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
+export class FlowerChunkWorld extends ChunkWorld<Vector[]> {
     constructor() {
         super(BUNDLE_SCALE * 2)
     }
 
     init(rect: Rect): void {
-        super.init(rect, (x, y) => {
-            const chunk = new IntCoord(x, y)
+        super.init(rect, () => {
             const blockAreaW = this.scale / (Math.random() * 2 + 2)
             const blockLeft = Math.random() * (this.scale - blockAreaW)
             const blockTop = Math.random() * (this.scale - blockAreaW)
@@ -111,69 +110,15 @@ export class FlowerChunkWorld extends ChunkWorld<Flower[]> {
                     if (!include[x * STEPS + y]) {
                         continue
                     }
-                    items.push(new Flower(
-                        new Vector(
-                            blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
-                            blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
-                        ),
-                        chunk,
+                    items.push(new Vector(
+                        blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
+                        blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
                     ))
                 }
             }
 
-            return items
+            return items.map((pos) => pos.round())
         })
-    }
-
-    update({ elapsedTime }: { elapsedTime: number }) {
-        this.map.forAll((flowers) => {
-            flowers.forEach((flower) => {
-                flower.update({ elapsedTime })
-            })
-        })
-    }
-
-    draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
-        ctx.fillStyle = 'green'
-        ctx.beginPath()
-        this.iterate(screenRect, (flowers, _, cellPos) => {
-            flowers.forEach((flower) => {
-                const pos = flower.position.add(cellPos).diff(topLeft).toXY()
-                ctx.moveTo(...pos)
-                ctx.arc(
-                    ...pos,
-                    5,
-                    0,
-                    2 * Math.PI,
-                )
-            })
-        })
-        ctx.fill()
-
-        ctx.fillStyle = '#eb34eb'
-        ctx.beginPath()
-        this.iterate(screenRect, (flowers, _, cellPos) => {
-            flowers.forEach((flower) => {
-                if (!flower.ready) {
-                    return
-                }
-
-                const pos = flower.position
-                    .add(cellPos)
-                    .diff(topLeft)
-                    .add(new Vector(0, -3))
-                    .toXY()
-
-                ctx.moveTo(...pos)
-                ctx.arc(
-                    ...pos,
-                    3,
-                    0,
-                    2 * Math.PI,
-                )
-            })
-        })
-        ctx.fill()
     }
 }
 

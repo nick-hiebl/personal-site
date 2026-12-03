@@ -60,6 +60,13 @@ export class Rect {
         )
     }
 
+    randomPoint(): Vector {
+        return new Vector(
+            this.x + Math.random() * this.width,
+            this.y + Math.random() * this.height,
+        )
+    }
+
     static around({ x, y }: Vector, radius: number): Rect {
         return new Rect(
             x - radius,
