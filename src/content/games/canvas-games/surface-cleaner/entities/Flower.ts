@@ -1,4 +1,5 @@
 import { Vector } from '../../core/Vector'
+import { spritesheet } from '../assets'
 import { ChunkWorld } from '../chunks/ChunkWorld'
 import { IntCoord } from '../core/IntCoord'
 import type { Rect } from '../core/Rect'
@@ -51,12 +52,40 @@ export class Flower implements Collectable {
         }
     }
 
-    get available(): boolean {
-        return this.assignment === undefined
+    available(_id: number, _desiredCount: number): number {
+        if (!this.ready) {
+            return 0
+        }
+        if (this.assignment === undefined) {
+            return 1
+        }
+        return 0
+    }
+
+    stillAssigned(id: number): number {
+        if (this.assignment !== id) {
+            return 0
+        }
+
+        return this.ready ? 1 : 0
     }
 
     assign(id: number): void {
         this.assignment = id
+    }
+
+    draw(ctx: CanvasRenderingContext2D): void {
+        ctx.drawImage(
+            spritesheet,
+            this.ready ? 32 : 16,
+            0,
+            16,
+            16,
+            Math.round(this.position.x) - 8,
+            Math.round(this.position.y) - 16,
+            16,
+            16,
+        )
     }
 }
 

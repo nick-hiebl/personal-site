@@ -68,10 +68,10 @@ export class Collector {
             })
         } else if (this.target) {
             movementTarget = this.moveTo(myPos, this.target, (target, relativePosition) => {
-                if (!target.entity.ready) {
+                if (target.entity.stillAssigned(this.id) === 0) {
                     this.target = undefined
                 } else if (target.waitTime <= elapsedTime) {
-                    const item = target.entity.harvest()
+                    const item = target.entity.harvest(this.id)
                     this.target = undefined
                     this.bundles.push({
                         angle: Math.max(-Math.PI / 2, Math.min(relativePosition.x / 10, Math.PI / 2)),
@@ -84,7 +84,7 @@ export class Collector {
             })
         } else if (this.bundles.length < CollectorSettings.carryLimit) {
             this.target = this.findClosestCollectable(myPos, game.collectables)
-            this.target?.entity.assign(this.id)
+            this.target?.entity.assign(this.id, CollectorSettings.carryLimit - this.bundles.length)
         } else {
             this.siloTarget = this.findClosestSilo(myPos, game.buildGrid)
         }
@@ -159,7 +159,7 @@ export class Collector {
 
         grid.iterate(nearbyRect, (items, flowerChunk) => {
             items.forEach((item) => {
-                if (!item.ready || !item.available) {
+                if (item.available(this.id, CollectorSettings.carryLimit - this.bundles.length) === 0) {
                     return
                 }
 

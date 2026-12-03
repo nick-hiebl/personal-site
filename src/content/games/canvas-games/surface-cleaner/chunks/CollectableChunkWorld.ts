@@ -55,45 +55,14 @@ export class CollectableChunkWorld extends ChunkWorld<Collectable[]> {
     }
 
     draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
-        ctx.fillStyle = 'green'
-        ctx.beginPath()
         this.iterate(screenRect, (flowers, _, cellPos) => {
+            ctx.translate(...cellPos.diff(topLeft).toXY())
+
             flowers.forEach((flower) => {
-                const pos = flower.position.add(cellPos).diff(topLeft).toXY()
-                ctx.moveTo(...pos)
-                ctx.arc(
-                    ...pos,
-                    5,
-                    0,
-                    2 * Math.PI,
-                )
+                flower.draw(ctx)
             })
+
+            ctx.translate(...cellPos.diff(topLeft).scale(-1).toXY())
         })
-        ctx.fill()
-
-        ctx.fillStyle = '#eb34eb'
-        ctx.beginPath()
-        this.iterate(screenRect, (flowers, _, cellPos) => {
-            flowers.forEach((flower) => {
-                if (!flower.ready) {
-                    return
-                }
-
-                const pos = flower.position
-                    .add(cellPos)
-                    .diff(topLeft)
-                    .add(new Vector(0, -3))
-                    .toXY()
-
-                ctx.moveTo(...pos)
-                ctx.arc(
-                    ...pos,
-                    3,
-                    0,
-                    2 * Math.PI,
-                )
-            })
-        })
-        ctx.fill()
     }
 }

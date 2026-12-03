@@ -6,11 +6,12 @@ export interface Collectable {
     position: Vector
     id: number
     chunk: IntCoord
-    ready: boolean
     update(args: { elapsedTime: number }): void
-    harvest(): Item
-    available: boolean
-    assign(id: number): void
+    harvest(id: number): Item
+    available(id: number, desiredCount: number): number
+    assign(id: number, desiredCount: number): void
+    stillAssigned(id: number): number
+    draw(ctx: CanvasRenderingContext2D): void
 }
 
 export interface Droppable {
