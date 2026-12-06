@@ -6,8 +6,14 @@ type Map2DCallback<Data> = (data: Data, x: number, y: number) => void
 export class Map2D<Data> {
     private map: Map<number, Map<number, Data>>
 
+    /**
+     * Stores the number of keys present in each x column
+     */
+    private count: Map<number, number>
+
     constructor() {
         this.map = new Map()
+        this.count = new Map()
     }
 
     get(x: number, y: number): Data | undefined {
@@ -23,7 +29,13 @@ export class Map2D<Data> {
             this.map.set(x, new Map())
         }
 
-        this.map.get(x)!.set(y, value)
+        const column = this.map.get(x)!
+
+        if (!column.has(y)) {
+            this.count.set(x, (this.count.get(x) ?? 0) + 1)
+        }
+
+        column.set(y, value)
     }
 
     setCoord({ x, y }: IntCoord, value: Data): void {
@@ -39,7 +51,27 @@ export class Map2D<Data> {
     }
 
     delete(x: number, y: number): void {
-        this.map.get(x)?.delete(y)
+        const column = this.map.get(x)
+
+        if (!column) {
+            return
+        }
+
+        if (column.has(y)) {
+            const currentCount = this.count.get(x) ?? 0
+
+            if (currentCount === 0) {
+                console.warn('Deleting from empty column with a defined cell!')
+            }
+
+            if (currentCount <= 1) {
+                this.count.delete(x)
+            } else {
+                this.count.set(x, Math.max(0, currentCount - 1))
+            }
+        }
+
+        column.delete(y)
     }
 
     deleteCoord({ x, y }: IntCoord): void {
@@ -69,5 +101,15 @@ export class Map2D<Data> {
                 callback(data, x, y)
             }
         }
+    }
+
+    isEmpty(): boolean {
+        for (const value of this.count.values()) {
+            if (value > 0) {
+                return false
+            }
+        }
+
+        return true
     }
 }

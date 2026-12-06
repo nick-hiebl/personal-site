@@ -250,7 +250,7 @@ export class CollectorChunkWorld extends EntityChunkWorld<Update, Collector> {
     }
 
     draw(ctx: CanvasRenderingContext2D, rect: Rect, topLeft: Vector): void {
-        this.iterate(rect.inset(-10), (collector, _, cellPos) => {
+        this.iterate(rect.inset(-10), (collector) => {
             collector.draw(ctx, topLeft, this.scale)
         })
     }

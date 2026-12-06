@@ -137,7 +137,7 @@ export class WorldGrid {
 
     drawRailGridCell(ctx: CanvasRenderingContext2D, topLeft: Vector, centerPos: Vector, railState: RailState): void {
         const drawPos = centerPos.diff(topLeft)
-        
+
         const drawRailLine = (offset: Vector, direction: 'in' | 'out') => {
             ctx.moveTo(drawPos.x, drawPos.y)
             const partial1 = drawPos.add(offset.scale(0.45))
@@ -299,7 +299,7 @@ export class WorldGrid {
                 }
 
                 anyInBounds = true
-                
+
                 const index = x + y * WORLD_WIDTH
 
                 if (candidates.has(index)) {

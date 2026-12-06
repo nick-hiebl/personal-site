@@ -16,18 +16,25 @@ type RareStructureKey = 'store'
 
 const RARE_STRUCTURES: RareStructureKey[] = ['store']
 
-type RareMaps = Map<RareStructureKey, number[]>
+const RARE_STRUCTURES_SET = new Set(RARE_STRUCTURES)
+
+type RareMaps = Map<RareStructureKey, Set<number>>
+
+const isRareStructure = (type: Buildable['type']): type is RareStructureKey => {
+    return RARE_STRUCTURES_SET.has(type as RareStructureKey)
+}
 
 export class BuildGridWorld {
-	map: Map2D<Map2D<Buildable>>
+    map: Map2D<Map2D<Buildable>>
 	scale: number = BUNDLE_SCALE
 
-	buildMap: Map<number, BuildableData>
-	rareMaps: RareMaps
+	private buildMap: Map<number, BuildableData>
+	private rareMaps: RareMaps
 
 	constructor() {
-		this.map = new Map2D()
-		this.buildMap = new Map()
+        this.map = new Map2D()
+
+        this.buildMap = new Map()
 
 		this.rareMaps = new Map()
 	}
@@ -66,16 +73,50 @@ export class BuildGridWorld {
 		grid.setCoord(cell, buildable)
 		this.buildMap.set(buildable.id, { global, cell, buildable })
 
-		if (RARE_STRUCTURES.includes(buildable.type as RareStructureKey)) {
-			const type = buildable.type as RareStructureKey
+		if (isRareStructure(buildable.type)) {
+			const type = buildable.type
 
 			if (!this.rareMaps.has(type)) {
-				this.rareMaps.set(type, [])
+				this.rareMaps.set(type, new Set())
 			}
 
-			this.rareMaps.get(type)!.push(buildable.id)
+			this.rareMaps.get(type)!.add(buildable.id)
 		}
-	}
+    }
+
+    deleteStructureAt(position: Vector): Buildable | undefined {
+        const { global, cell } = this.getCoordinates(position)
+
+        if (!this.map.hasCoord(global)) {
+            return
+        }
+
+        const grid = this.map.getCoord(global)!
+
+        if (grid.hasCoord(cell)) {
+            const entity = grid.getCoord(cell)
+
+            grid.deleteCoord(cell)
+
+            if (grid.isEmpty()) {
+                this.map.deleteCoord(global)
+            }
+
+            if (entity) {
+                this.buildMap.delete(entity.id)
+
+                if (isRareStructure(entity.type)) {
+                    const currentList = this.rareMaps.get(entity.type)!
+
+                    currentList.delete(entity.id)
+                }
+            }
+
+            return entity
+        }
+
+        return
+    }
 
 	private getCoordinates(position: Vector): { global: IntCoord; cell: IntCoord } {
 		const [x, y] = position.scale(1 / this.scale).toXY().map(Math.floor)
@@ -115,10 +156,12 @@ export class BuildGridWorld {
 		})
 	}
 
-	getRareStructures<T extends Buildable>(key: RareStructureKey): (BuildableData<T> & { pos: Vector })[] {
-		const allIds = this.rareMaps.get(key) ?? []
+    getRareStructures<T extends Buildable>(
+        key: RareStructureKey,
+    ): IteratorObject<(BuildableData<T> & { pos: Vector })> {
+        const allIds = this.rareMaps.get(key) ?? new Set()
 
-		return allIds.map((id) => {
+		return allIds.values().map((id) => {
 			const buildable = this.buildMap.get(id)
 
 			if (!buildable) {
@@ -135,7 +178,7 @@ export class BuildGridWorld {
 			}
 		}).filter(x => !!x)
 	}
-	
+
 	draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
 		const scaledRect = screenRect.scale(1 / this.scale).floor()
 

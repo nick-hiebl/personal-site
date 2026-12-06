@@ -1,4 +1,7 @@
+import { Vector } from '../../core/Vector'
 import type { RailOption } from '../BuildMenu'
+import { BUNDLE_SCALE } from './constants'
+
 import type { RailState } from './types'
 
 export const rotateRail = (railState: RailState, counterClockwise?: boolean): RailState => {
@@ -68,4 +71,41 @@ export const railToShopType = (railState: RailState): RailOption => {
 			return 'merge-3'
 		}
 	}
+}
+
+export const drawRailGridCell = (ctx: CanvasRenderingContext2D, railState: RailState): void => {
+    const drawRailLine = (offset: Vector, direction: 'in' | 'out') => {
+        ctx.moveTo(0, 0)
+        const partial1 = offset.scale(0.45)
+        ctx.lineTo(partial1.x, partial1.y)
+
+        const partial2 = offset.scale(0.55)
+        ctx.moveTo(partial2.x, partial2.y)
+        const end = offset
+        ctx.lineTo(end.x, end.y)
+
+        const mid = offset.scale(direction === 'in' ? 0.48 : 0.52)
+        const side1 = mid
+            .add(offset.perpendicular().scale(0.1))
+            .add(offset.scale(direction === 'in' ? 0.1 : -0.1))
+        const side2 = mid
+            .add(offset.perpendicular().scale(-0.1))
+            .add(offset.scale(direction === 'in' ? 0.1 : -0.1))
+        ctx.moveTo(side1.x, side1.y)
+        ctx.lineTo(mid.x, mid.y)
+        ctx.lineTo(side2.x, side2.y)
+    }
+
+    if (railState.up) {
+        drawRailLine(new Vector(0, -BUNDLE_SCALE / 2), railState.up)
+    }
+    if (railState.down) {
+        drawRailLine(new Vector(0, BUNDLE_SCALE / 2), railState.down)
+    }
+    if (railState.left) {
+        drawRailLine(new Vector(-BUNDLE_SCALE / 2, 0), railState.left)
+    }
+    if (railState.right) {
+        drawRailLine(new Vector(BUNDLE_SCALE / 2, 0), railState.right)
+    }
 }
