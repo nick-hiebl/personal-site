@@ -12,123 +12,132 @@ import { nextEntityId } from './entity-id'
 import type { Collectable } from './types'
 
 type Update = {
-    elapsedTime: number
+	elapsedTime: number
 }
 
 export class Flower implements Collectable {
-    position: Vector
-    id: number
-    chunk: IntCoord
-    ready: boolean
-    reflowerTime: number
-    assignment: number | undefined
+	position: Vector
+	id: number
+	chunk: IntCoord
+	ready: boolean
+	reflowerTime: number
+	assignment: number | undefined
 
-    constructor(position: Vector, chunk: IntCoord) {
-        this.position = position
-        this.id = nextEntityId()
-        this.chunk = chunk
-        this.ready = true
-        this.reflowerTime = 0
-    }
+	constructor(position: Vector, chunk: IntCoord) {
+		this.position = position
+		this.id = nextEntityId()
+		this.chunk = chunk
+		this.ready = true
+		this.reflowerTime = 0
+	}
 
-    harvest(): Item {
-        this.ready = false
-        this.reflowerTime = FlowerSettings.reflowerTime
-        this.assignment = undefined
+	harvest(): Item {
+		this.ready = false
+		this.reflowerTime = FlowerSettings.reflowerTime
+		this.assignment = undefined
 
-        return {
-            type: 'flower',
-        }
-    }
+		return {
+			type: 'flower',
+		}
+	}
 
-    update({ elapsedTime }: Update): void {
-        if (!this.ready) {
-            if (this.reflowerTime < elapsedTime) {
-                this.ready = true
-                this.reflowerTime = 0
-            } else {
-                this.reflowerTime -= elapsedTime
-            }
-        }
-    }
+	update({ elapsedTime }: Update): void {
+		if (!this.ready) {
+			if (this.reflowerTime < elapsedTime) {
+				this.ready = true
+				this.reflowerTime = 0
+			} else {
+				this.reflowerTime -= elapsedTime
+			}
+		}
+	}
 
-    available(_id: number, _desiredCount: number): number {
-        if (!this.ready) {
-            return 0
-        }
-        if (this.assignment === undefined) {
-            return 1
-        }
-        return 0
-    }
+	available(_id: number, _desiredCount: number): number {
+		if (!this.ready) {
+			return 0
+		}
+		if (this.assignment === undefined) {
+			return 1
+		}
+		return 0
+	}
 
-    stillAssigned(id: number): number {
-        if (this.assignment !== id) {
-            return 0
-        }
+	stillAssigned(id: number): number {
+		if (this.assignment !== id) {
+			return 0
+		}
 
-        return this.ready ? 1 : 0
-    }
+		return this.ready ? 1 : 0
+	}
 
-    assign(id: number): void {
-        this.assignment = id
-    }
+	assign(id: number): void {
+		this.assignment = id
+	}
 
-    draw(ctx: CanvasRenderingContext2D): void {
-        ctx.drawImage(
-            spritesheet,
-            this.ready ? 32 : 16,
-            0,
-            16,
-            16,
-            this.position.x - 8,
-            this.position.y - 16,
-            16,
-            16,
-        )
-    }
+	draw(ctx: CanvasRenderingContext2D): void {
+		ctx.drawImage(
+			spritesheet,
+			this.ready ? 32 : 16,
+			0,
+			16,
+			16,
+			this.position.x - 8,
+			this.position.y - 16,
+			16,
+			16,
+		)
+	}
 }
 
 export class FlowerChunkWorld extends ChunkWorld<Vector[]> {
-    constructor() {
-        super(BUNDLE_SCALE * 2)
-    }
+	constructor() {
+		super(BUNDLE_SCALE * 2)
+	}
 
-    init(rect: Rect): void {
-        super.init(rect, () => {
-            const blockAreaW = this.scale / (Math.random() * 2 + 2)
-            const blockLeft = Math.random() * (this.scale - blockAreaW)
-            const blockTop = Math.random() * (this.scale - blockAreaW)
+	init(rect: Rect): void {
+		super.init(rect, () => {
+			const blockAreaW = this.scale / (Math.random() * 2 + 2)
+			const blockLeft = Math.random() * (this.scale - blockAreaW)
+			const blockTop = Math.random() * (this.scale - blockAreaW)
 
-            const items = []
+			const items = []
 
-            const STEPS = 3
-            const include = chooseRandomN(STEPS * STEPS, Math.floor(Math.random() * 3 + 3))
+			const STEPS = 3
+			const include = chooseRandomN(
+				STEPS * STEPS,
+				Math.floor(Math.random() * 3 + 3),
+			)
 
-            for (let x = 0; x < STEPS; x++) {
-                for (let y = 0; y < STEPS; y++) {
-                    if (!include[x * STEPS + y]) {
-                        continue
-                    }
-                    items.push(new Vector(
-                        blockLeft + (x + Math.random() * 0.75) * blockAreaW / STEPS,
-                        blockTop + (y + Math.random() * 0.75) * blockAreaW / STEPS,
-                    ))
-                }
-            }
+			for (let x = 0; x < STEPS; x++) {
+				for (let y = 0; y < STEPS; y++) {
+					if (!include[x * STEPS + y]) {
+						continue
+					}
+					items.push(
+						new Vector(
+							blockLeft +
+								((x + Math.random() * 0.75) * blockAreaW) /
+									STEPS,
+							blockTop +
+								((y + Math.random() * 0.75) * blockAreaW) /
+									STEPS,
+						),
+					)
+				}
+			}
 
-            return items.map((pos) => pos.round())
-        })
-    }
+			return items.map((pos) => pos.round())
+		})
+	}
 }
 
 class FlowerSettingsC extends Settings {
-    reflowerTime: number
+	reflowerTime: number
 
-    constructor() {
-        super('Flower')
-        this.reflowerTime = 2_000
-    }
+	constructor() {
+		super('Flower')
+		this.reflowerTime = 2_000
+	}
 }
 
 export const FlowerSettings = new FlowerSettingsC()

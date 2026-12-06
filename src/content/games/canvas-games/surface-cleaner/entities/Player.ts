@@ -1,32 +1,40 @@
 import { Vector } from '../../core/Vector'
 
 export class Player {
-    position: Vector
+	position: Vector
 
-    radius: number
-    speed: number
+	radius: number
+	speed: number
 
-    store: number
-    storeCap: number
+	store: number
+	storeCap: number
 
-    constructor(position: Vector) {
-        this.position = position
+	constructor(position: Vector) {
+		this.position = position
 
-        this.radius = 8
-        this.speed = 0.12
+		this.radius = 8
+		this.speed = 0.12
 
-        this.store = 0
-        this.storeCap = 10_000
-    }
+		this.store = 0
+		this.storeCap = 10_000
+	}
 
-    update(elapsedTime: number, movementInput: Vector) {
-        this.position = this.position.add(movementInput.scale(elapsedTime * this.speed))
-    }
+	update(elapsedTime: number, movementInput: Vector) {
+		this.position = this.position.add(
+			movementInput.scale(elapsedTime * this.speed),
+		)
+	}
 
-    getBoundingBox(): [Vector, Vector] {
-        return [
-            new Vector(Math.ceil(this.position.x - this.radius), Math.ceil(this.position.y - this.radius)),
-            new Vector(Math.floor(this.position.x + this.radius), Math.floor(this.position.y + this.radius)),
-        ]
-    }
+	getBoundingBox(): [Vector, Vector] {
+		return [
+			new Vector(
+				Math.ceil(this.position.x - this.radius),
+				Math.ceil(this.position.y - this.radius),
+			),
+			new Vector(
+				Math.floor(this.position.x + this.radius),
+				Math.floor(this.position.y + this.radius),
+			),
+		]
+	}
 }

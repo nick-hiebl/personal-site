@@ -1,18 +1,18 @@
 export const chooseRandomN = (n: number, numShown: number): boolean[] => {
-    const items = new Array(n).fill(false)
+	const items = new Array(n).fill(false)
 
-    let shown = 0
+	let shown = 0
 
-    for (let i = 0; i < n; i++) {
-        const remaining = n - i
-        const stillToPlace = numShown - shown
+	for (let i = 0; i < n; i++) {
+		const remaining = n - i
+		const stillToPlace = numShown - shown
 
-        const chanceToInclude = stillToPlace / remaining
-        if (Math.random() < chanceToInclude) {
-            shown++
-            items[i] = true
-        }
-    }
+		const chanceToInclude = stillToPlace / remaining
+		if (Math.random() < chanceToInclude) {
+			shown++
+			items[i] = true
+		}
+	}
 
-    return items
+	return items
 }
