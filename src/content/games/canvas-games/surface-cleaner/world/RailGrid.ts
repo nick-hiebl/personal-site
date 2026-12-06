@@ -27,6 +27,23 @@ export class RailGrid {
         return this.map.getCoord(this.getCoordinates(position))
     }
 
+    drawRailGridCell(ctx: CanvasRenderingContext2D, topLeft: Vector, bundle: IntCoord, railState: RailState): void {
+        const center = bundle.scale(BUNDLE_SCALE).add(new Vector(0.5, 0.5).scale(BUNDLE_SCALE))
+
+        ctx.save()
+        ctx.translate(...center.diff(topLeft).scale(1).toXY())
+
+        ctx.beginPath()
+        ctx.strokeStyle = 'blue'
+        ctx.lineWidth = 3
+
+        drawRailGridCell(ctx, railState)
+
+        ctx.stroke()
+
+        ctx.restore()
+    }
+
     draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
         const scaledRect = screenRect.scale(1 / this.scale).floor()
 
@@ -51,6 +68,42 @@ export class RailGrid {
         ctx.stroke()
 
         ctx.translate(...overallOffset.toXY())
+    }
+
+    drawForMap(ctx: CanvasRenderingContext2D, mapShift: Vector, zoom: number, screenRect: Rect): void {
+        const rect = screenRect.scale(1 / this.scale).floor()
+
+        ctx.save()
+
+        ctx.translate(...mapShift.toXY())
+        ctx.scale(zoom, zoom)
+
+        ctx.beginPath()
+        ctx.strokeStyle = 'white'
+        ctx.lineWidth = 0.06
+        this.map.forAllInRect(rect, (railState, bundleX, bundleY) => {
+            const pos = new Vector(bundleX + 0.5, bundleY + 0.5)
+
+            if (railState.up) {
+                ctx.moveTo(...pos.toXY())
+                ctx.lineTo(...pos.add(new Vector(0, -0.5)).toXY())
+            }
+            if (railState.down) {
+                ctx.moveTo(...pos.toXY())
+                ctx.lineTo(...pos.add(new Vector(0, 0.5)).toXY())
+            }
+            if (railState.left) {
+                ctx.moveTo(...pos.toXY())
+                ctx.lineTo(...pos.add(new Vector(-0.5, 0)).toXY())
+            }
+            if (railState.right) {
+                ctx.moveTo(...pos.toXY())
+                ctx.lineTo(...pos.add(new Vector(0.5, 0)).toXY())
+            }
+        })
+        ctx.stroke()
+
+        ctx.restore()
     }
 
     private getCoordinates(position: Vector): IntCoord {

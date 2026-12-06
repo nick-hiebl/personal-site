@@ -39,6 +39,10 @@ export class Vector {
         return new Vector(Math.round(this.x), Math.round(this.y))
     }
 
+    floor(): Vector {
+        return new Vector(Math.floor(this.x), Math.floor(this.y))
+    }
+
     static get zero() {
         return new Vector(0, 0)
     }

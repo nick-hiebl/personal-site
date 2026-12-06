@@ -2,7 +2,7 @@ import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
-import { BUNDLE_SCALE, CELL_SIZE } from '../world/constants'
+import { BUNDLE_SCALE, BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
 
 import type { Buildable } from './types'
 
@@ -179,7 +179,7 @@ export class BuildGridWorld {
 		}).filter(x => !!x)
 	}
 
-	draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector) {
+	draw(ctx: CanvasRenderingContext2D, screenRect: Rect, topLeft: Vector): void {
 		const scaledRect = screenRect.scale(1 / this.scale).floor()
 
 		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
@@ -198,5 +198,47 @@ export class BuildGridWorld {
 
 			ctx.translate(-bundleX * BUNDLE_SCALE, -bundleY * BUNDLE_SCALE)
 		})
-	}
+    }
+
+    drawAllEntities(
+        ctx: CanvasRenderingContext2D,
+        mapShift: Vector,
+        zoom: number,
+        screenRect: Rect,
+        filter: (e: Buildable) => boolean,
+        color: string,
+    ): void {
+        ctx.beginPath()
+        ctx.fillStyle = color
+        this.map.forAllInRect(screenRect, (chunk, bundleX, bundleY) => {
+            chunk.forAll((entity, cellX, cellY) => {
+                if (!filter(entity)) {
+                    return
+                }
+
+                const pos = new Vector(bundleX, bundleY)
+                    .scale(BUNDLE_SCALE)
+                    .add(new Vector(cellX, cellY).scale(CELL_SIZE))
+                    .scale(zoom / BUNDLE_SCALE)
+                    .add(mapShift)
+
+                const radius = zoom / BUNDLE_SIZE / 2
+
+                ctx.moveTo(...pos.toXY())
+                ctx.ellipse(...pos.toXY(), radius, radius, 0, 0, 2 * Math.PI)
+            })
+        })
+        ctx.fill()
+    }
+
+    drawForMap(
+        ctx: CanvasRenderingContext2D,
+        mapShift: Vector,
+        zoom: number,
+        screenRect: Rect,
+    ): void {
+        const rect = screenRect.scale(1 / this.scale).floor()
+        this.drawAllEntities(ctx, mapShift, zoom, rect, (e) => e.type === 'silo', 'purple')
+        this.drawAllEntities(ctx, mapShift, zoom, rect, (e) => e.type === 'store', 'red')
+    }
 }

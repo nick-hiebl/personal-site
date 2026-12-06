@@ -67,12 +67,12 @@ export class Rect {
         )
     }
 
-    static around({ x, y }: Vector, radius: number): Rect {
+    static around({ x, y }: Vector, radius: number, radiusY = radius): Rect {
         return new Rect(
             x - radius,
-            y - radius,
+            y - radiusY,
             2 * radius,
-            2 * radius,
+            2 * radiusY,
         )
     }
 }

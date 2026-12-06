@@ -76,13 +76,7 @@ export const railToShopType = (railState: RailState): RailOption => {
 export const drawRailGridCell = (ctx: CanvasRenderingContext2D, railState: RailState): void => {
     const drawRailLine = (offset: Vector, direction: 'in' | 'out') => {
         ctx.moveTo(0, 0)
-        const partial1 = offset.scale(0.45)
-        ctx.lineTo(partial1.x, partial1.y)
-
-        const partial2 = offset.scale(0.55)
-        ctx.moveTo(partial2.x, partial2.y)
-        const end = offset
-        ctx.lineTo(end.x, end.y)
+        ctx.lineTo(offset.x, offset.y)
 
         const mid = offset.scale(direction === 'in' ? 0.48 : 0.52)
         const side1 = mid

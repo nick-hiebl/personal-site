@@ -3,6 +3,7 @@ import { Vector } from '../core/Vector'
 
 import { BuildMenu, isRailOption, type BuildMenuOption } from './BuildMenu'
 import { CollectableChunkWorld } from './chunks/CollectableChunkWorld'
+import { IntCoord } from './core/IntCoord'
 import { Rect } from './core/Rect'
 import { BuildGridWorld } from './entities/BuildGrid'
 import { CollectorChunkWorld, CollectorSettings } from './entities/Collector'
@@ -25,7 +26,6 @@ import {
 } from './world/constants'
 import { flipRail, railToShopType, rotateRail } from './world/rail-utils'
 import { RailGrid } from './world/RailGrid'
-import { WorldGrid } from './world/WorldGrid'
 
 const WIDTH = 1440
 const HEIGHT = 810
@@ -70,7 +70,6 @@ export class SurfaceCleanerGame extends GameInstance {
 
     gameTime: number = 0
 
-    worldGrid: WorldGrid
     railGrid: RailGrid
     collectables: CollectableChunkWorld
     collectors: CollectorChunkWorld
@@ -114,43 +113,6 @@ export class SurfaceCleanerGame extends GameInstance {
 
         this.buildGrid = new BuildGridWorld()
         this.railGrid = new RailGrid()
-        this.worldGrid = new WorldGrid([
-            {
-                excluded: new Vector(400, 300),
-                topLeft: new Vector(401, 300),
-                bottomRight: new Vector(402, 301),
-                color: 'pink',
-            },
-            {
-                topLeft: new Vector(399, 299),
-                bottomRight: new Vector(402, 302),
-                color: 'brown',
-            },
-            {
-                topLeft: new Vector(398, 298),
-                bottomRight: new Vector(403, 303),
-                excluded: new Vector(400, 300),
-                color: '#449fd1',
-            },
-            {
-                topLeft: new Vector(360, 260),
-                bottomRight: new Vector(440, 340),
-                excluded: new Vector(400, 300),
-                color: '#044984',
-            },
-            {
-                topLeft: new Vector(300, 200),
-                bottomRight: new Vector(500, 400),
-                excluded: new Vector(400, 300),
-                color: '#b4d2dc',
-            },
-            {
-                topLeft: new Vector(0, 0),
-                bottomRight: new Vector(800, 600),
-                excluded: new Vector(400, 300),
-                color: '#ecc685',
-            },
-        ])
         this.collectables = new CollectableChunkWorld()
         this.collectors = new CollectorChunkWorld()
 
@@ -347,7 +309,7 @@ export class SurfaceCleanerGame extends GameInstance {
         if (this.isMapOpen) {
             const zoomStep = +(this.keys.get('BracketRight') ?? false) - +(this.keys.get('BracketLeft') ?? false)
 
-            this.zoomLevel = Math.max(0, Math.min(this.zoomLevel + zoomStep * elapsedTime / 1000, 1))
+            this.zoomLevel = Math.max(0, Math.min(this.zoomLevel + zoomStep * elapsedTime / 1000, 10))
         }
 
         if (this.players[0]) {
@@ -365,13 +327,6 @@ export class SurfaceCleanerGame extends GameInstance {
                 )
                 : new Vector(0, 0)
             player.update(elapsedTime, directionalInput)
-
-            if (player.store < player.storeCap) {
-                const clearedCells = this.worldGrid.clearCells(...player.getBoundingBox())
-                player.store += clearedCells
-
-                this.clearedCells += clearedCells
-            }
         })
 
         let someShopActive = false
@@ -398,10 +353,6 @@ export class SurfaceCleanerGame extends GameInstance {
         this.ctx.fillStyle = 'black'
         this.ctx.fillRect(0, 0, WIDTH, HEIGHT)
 
-        if (this.worldGrid.mapDirty) {
-            this.worldGrid.drawMap(this.mapCtx, this.mapHotCtx)
-        }
-
         const zoom = Math.exp(this.zoomLevel * 3)
 
         const mapOffset = this.players[0].position
@@ -409,35 +360,9 @@ export class SurfaceCleanerGame extends GameInstance {
 
         const mapShift = mapOffset.diff(CAMERA_OFFSET)
 
-        this.ctx.drawImage(
-            this.mapCanvas,
-            0,
-            0,
-            WORLD_WIDTH,
-            WORLD_HEIGHT,
-            mapShift.x,
-            mapShift.y,
-            WORLD_WIDTH * zoom,
-            WORLD_HEIGHT * zoom,
-        )
-        this.tempCtx.globalCompositeOperation = 'destination-over'
-        this.tempCtx.globalAlpha = 1
-        this.tempCtx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
-        this.tempCtx.drawImage(this.mapHotCanvas, 0, 0)
-        this.tempCtx.globalCompositeOperation = 'source-in'
-        this.tempCtx.globalAlpha = Math.sin(this.gameTime / 300) / 8 + 2 / 3
-        this.tempCtx.fillStyle = 'white'
-        this.tempCtx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT)
-        this.ctx.drawImage(
-            this.tempCanvas,
-            0,
-            0,
-            WORLD_WIDTH,
-            WORLD_HEIGHT,
-            mapShift.x,
-            mapShift.y,
-            WORLD_WIDTH * zoom,
-            WORLD_HEIGHT * zoom,
+        const screenRect = Rect.around(
+            this.players[0].position,
+            ...CAMERA_OFFSET.scale(-BUNDLE_SCALE / zoom).toXY(),
         )
 
         const drawAtPositions = (positions: { position: Vector }[], radius: number) => {
@@ -450,8 +375,12 @@ export class SurfaceCleanerGame extends GameInstance {
             this.ctx.fill()
         }
 
+        this.buildGrid.drawForMap(this.ctx, mapShift, zoom, screenRect)
+
         this.ctx.fillStyle = '#0088ff'
         drawAtPositions(this.players, 5)
+
+        this.railGrid.drawForMap(this.ctx, mapShift, zoom, screenRect)
     }
 
     draw() {
@@ -460,7 +389,7 @@ export class SurfaceCleanerGame extends GameInstance {
             return
         }
 
-        this.ctx.fillStyle = '#222' // this.worldGrid.nextLayerColor()
+        this.ctx.fillStyle = '#222'
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
 
         this.innerCtx.clearRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
@@ -472,25 +401,9 @@ export class SurfaceCleanerGame extends GameInstance {
             HEIGHT,
         )
 
-        {
-            // const innerLeft = Math.floor(cameraTopLeft.x - EDGE_BUFFER)
-            // const innerTop = Math.floor(cameraTopLeft.y - EDGE_BUFFER)
-            // this.worldGrid.drawWorldGrid(
-            //     this.innerCtx,
-            //     new Vector(innerLeft, innerTop),
-            //     new Vector(innerLeft + WIDTH + 2 * EDGE_BUFFER, innerTop + HEIGHT + 2 * EDGE_BUFFER),
-            // )
-
-            // this.innerCtx.globalCompositeOperation = 'source-in'
-            // this.innerCtx.fillStyle = this.worldGrid.currentLayerColor()
-            // this.innerCtx.fillRect(0, 0, this.innerCanvas.width, this.innerCanvas.height)
-            // this.innerCtx.globalCompositeOperation = 'source-over'
-            // this.ctx.drawImage(this.innerCanvas, innerLeft - cameraTopLeft.x, innerTop - cameraTopLeft.y, WIDTH + 2 * EDGE_BUFFER, HEIGHT + 2 * EDGE_BUFFER)
-        }
-
         for (let x = Math.floor(cameraTopLeft.x / BUNDLE_SCALE); x <= Math.ceil((cameraTopLeft.x + this.canvas.width) / BUNDLE_SCALE); x++) {
             for (let y = Math.floor(cameraTopLeft.y / BUNDLE_SCALE); y <= Math.ceil((cameraTopLeft.y + this.canvas.height) / BUNDLE_SCALE); y++) {
-                drawFrame(this.ctx, cameraTopLeft, x, y, this.worldGrid.isCompleteXY(x, y))
+                drawFrame(this.ctx, cameraTopLeft, x, y, false)
             }
         }
 
@@ -595,7 +508,9 @@ export class SurfaceCleanerGame extends GameInstance {
             const cost = COSTS[selected] ?? 0
             const canAfford = this.money >= cost
 
-            const { bundleCenter, worldPos } = this.worldGrid.getBundleAndCell(targetPos)
+            const bundle = new IntCoord(...targetPos.scale(1 / BUNDLE_SCALE).floor().toXY())
+            const bundleCenter = bundle.add(new IntCoord(0.5, 0.5)).scale(BUNDLE_SCALE)
+            const worldPos = targetPos.scale(1 / CELL_SIZE).floor().add(new Vector(0.5, 0.5)).scale(CELL_SIZE)
 
             if (selected === 'delete-rail' || selected === 'delete') {
                 this.ctx.beginPath()
@@ -613,21 +528,12 @@ export class SurfaceCleanerGame extends GameInstance {
                 const railState = this.buildMenu.railState
 
                 if (railState) {
-                    this.ctx.beginPath()
-                    this.ctx.strokeStyle = 'blue'
-                    this.ctx.lineWidth = 3
-                    this.worldGrid.drawRailGridCell(
-                        this.ctx,
-                        cameraTopLeft,
-                        bundleCenter,
-                        railState,
-                    )
-                    this.ctx.stroke()
+                    this.railGrid.drawRailGridCell(this.ctx, cameraTopLeft, bundle, railState)
                 }
             } else {
                 const drawPos = worldPos.diff(cameraTopLeft)
 
-                const hasRoom = this.worldGrid.canPlaceAt(targetPos)
+                const hasRoom = !this.buildGrid.getStructureAt(targetPos)
 
                 this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
 
