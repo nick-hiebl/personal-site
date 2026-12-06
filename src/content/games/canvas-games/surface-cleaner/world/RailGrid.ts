@@ -41,6 +41,16 @@ export class RailGrid {
 
         ctx.stroke()
 
+        if (railState.hub) {
+            ctx.beginPath()
+            ctx.fillStyle = 'blue'
+
+            ctx.moveTo(0, 0)
+            ctx.arc(0, 0, 10, 0, 2 * Math.PI)
+
+            ctx.fill()
+        }
+
         ctx.restore()
     }
 
@@ -66,6 +76,25 @@ export class RailGrid {
         })
 
         ctx.stroke()
+
+        ctx.beginPath()
+        ctx.fillStyle = 'white'
+
+        this.map.forAllInRect(scaledRect, (railState, x, y) => {
+            if (!railState.hub) {
+                return
+            }
+
+            const offset = new Vector(x, y).scale(BUNDLE_SCALE)
+            ctx.translate(...offset.toXY())
+
+            ctx.moveTo(0, 0)
+            ctx.arc(0, 0, 10, 0, 2 * Math.PI)
+
+            ctx.translate(...offset.scale(-1).toXY())
+        })
+
+        ctx.fill()
 
         ctx.translate(...overallOffset.toXY())
     }
@@ -102,6 +131,17 @@ export class RailGrid {
             }
         })
         ctx.stroke()
+
+        ctx.beginPath()
+        ctx.fillStyle = 'white'
+        this.map.forAllInRect(rect, (railState, bundleX, bundleY) => {
+            if (railState.hub) {
+                const pos = new Vector(bundleX + 0.5, bundleY + 0.5)
+                ctx.moveTo(...pos.toXY())
+                ctx.arc(...pos.toXY(), 0.1, 0, 2 * Math.PI)
+            }
+        })
+        ctx.fill()
 
         ctx.restore()
     }

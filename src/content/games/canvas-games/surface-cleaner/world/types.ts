@@ -13,4 +13,5 @@ export type RailState = {
     down?: 'in' | 'out' | undefined
     left?: 'in' | 'out' | undefined
     right?: 'in' | 'out' | undefined
+    hub: boolean
 }

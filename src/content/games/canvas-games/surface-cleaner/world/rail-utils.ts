@@ -5,38 +5,42 @@ import { BUNDLE_SCALE } from './constants'
 import type { RailState } from './types'
 
 export const rotateRail = (railState: RailState, counterClockwise?: boolean): RailState => {
-	if (counterClockwise) {
-		return {
-			up: railState.right,
-			right: railState.down,
-			down: railState.left,
-			left: railState.up,
-		}
-	}
-	return {
-		up: railState.left,
-		right: railState.up,
-		down: railState.right,
-		left: railState.down,
-	}
+    if (counterClockwise) {
+        return {
+            up: railState.right,
+            right: railState.down,
+            down: railState.left,
+            left: railState.up,
+            hub: railState.hub,
+        }
+    }
+    return {
+        up: railState.left,
+        right: railState.up,
+        down: railState.right,
+        left: railState.down,
+        hub: railState.hub,
+    }
 }
 
 export const flipRail = (railState: RailState, mode: 'horizontal' | 'vertical'): RailState => {
-	if (mode === 'horizontal') {
-		return {
-			up: railState.up,
-			down: railState.down,
-			left: railState.right,
-			right: railState.left,
-		}
-	} else {
-		return {
-			up: railState.down,
-			down: railState.up,
-			left: railState.left,
-			right: railState.right,
-		}
-	}
+    if (mode === 'horizontal') {
+        return {
+            up: railState.up,
+            down: railState.down,
+            left: railState.right,
+            right: railState.left,
+            hub: railState.hub,
+        }
+    } else {
+	    return {
+            up: railState.down,
+            down: railState.up,
+            left: railState.left,
+            right: railState.right,
+            hub: railState.hub,
+        }
+    }
 }
 
 export const railToShopType = (railState: RailState): RailOption => {
@@ -48,11 +52,20 @@ export const railToShopType = (railState: RailState): RailOption => {
 
 	const toNum = (v: string | undefined, value: string | undefined): 0 | 1 => v === value ? 0 : 1
 
-	const countType = (value: string | undefined): number => Object.values(railState).reduce((a, b) => a + toNum(b, value), 0)
+    const countType = (value: string | undefined): number =>
+        Object.values(railState)
+            .filter((edge) => typeof edge !== 'boolean')
+            .reduce((a, b) => a + toNum(b, value), 0)
 
 	const edgeCount = 4 - countType(undefined)
 
-	if (edgeCount === 2) {
+    if (edgeCount === 1) {
+        if (countType('out') === 1) {
+            return 'export'
+        } else {
+            return 'import'
+        }
+    } if (edgeCount === 2) {
 		return 'bend'
 	} else if (edgeCount === 3) {
 		if (countType('in') === 2) {

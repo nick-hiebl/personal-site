@@ -5,10 +5,10 @@ import { SiloSettings } from './settings/SiloSettings'
 import { StoreSettings } from './settings/StoreSettings'
 import type { RailState } from './world/types'
 
-export type RailOption = 'line' | 'bend' | 'cross' | 'split' | 'merge' | 'split-3' | 'merge-3'
+export type RailOption = 'line' | 'bend' | 'cross' | 'split' | 'merge' | 'split-3' | 'merge-3' | 'export' | 'import'
 
 export const RAIL_OPTIONS: RailOption[] = [
-    'line', 'bend', 'cross', 'split', 'merge', 'split-3', 'merge-3',
+    'line', 'bend', 'cross', 'split', 'merge', 'split-3', 'merge-3', 'import', 'export',
 ]
 
 export type BuildMenuOption = 'robot' | 'silo' | 'store' | 'delete' | 'delete-rail' | RailOption
@@ -18,13 +18,15 @@ export const isRailOption = (option: BuildMenuOption | RailOption | undefined): 
 }
 
 const RAIL_MAP: Record<RailOption, RailState> = {
-    line: { left: 'in', right: 'out' },
-    bend: { left: 'in', up: 'out' },
-    cross: { left: 'in', down: 'in', up: 'out', right: 'out' },
-    split: { left: 'in', down: 'out', right: 'out' },
-    merge: { left: 'in', down: 'in', right: 'out' },
-    'split-3': { left: 'in', up: 'out', down: 'out', right: 'out' },
-    'merge-3': { left: 'in', up: 'in', down: 'in', right: 'out' },
+    line: { left: 'in', right: 'out', hub: false },
+    bend: { left: 'in', up: 'out', hub: false },
+    cross: { left: 'in', down: 'in', up: 'out', right: 'out', hub: false },
+    split: { left: 'in', down: 'out', right: 'out', hub: false },
+    merge: { left: 'in', down: 'in', right: 'out', hub: false },
+    'split-3': { left: 'in', up: 'out', down: 'out', right: 'out', hub: false },
+    'merge-3': { left: 'in', up: 'in', down: 'in', right: 'out', hub: false },
+    'export': { right: 'out', hub: true },
+    'import': { left: 'in', hub: true },
 }
 
 export type BuildMenuType = {
