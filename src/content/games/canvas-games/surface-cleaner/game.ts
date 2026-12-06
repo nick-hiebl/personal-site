@@ -89,6 +89,7 @@ export class SurfaceCleanerGame extends GameInstance {
     store: SurfaceCleanerStore
     buildMenu: BuildMenu
 
+    isMapEnabled: boolean = false
     isMapOpen: boolean = false
     zoomLevel: number = 0.9
 
@@ -143,6 +144,10 @@ export class SurfaceCleanerGame extends GameInstance {
     }
 
     onBuildPressed() {
+        if (this.isMapOpen) {
+            return
+        }
+
         this.buildMenu.setOpen((c) => !c)
     }
 
@@ -152,7 +157,11 @@ export class SurfaceCleanerGame extends GameInstance {
     }
 
     onMapPressed() {
-        this.isMapOpen = !this.isMapOpen
+        this.isMapOpen = !this.isMapOpen && this.isMapEnabled
+
+        if (this.isMapOpen) {
+            this.buildMenu.setOpen(false)
+        }
     }
 
     onQPressed() {
