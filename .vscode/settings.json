@@ -1,23 +1,15 @@
 {
     "json.schemas": [
         {
-            "fileMatch": [
-                "/src/content/grid-game-daily/**/*.json"
-            ],
+            "fileMatch": ["/src/content/grid-game-daily/**/*.json"],
             "schema": {
                 "$defs": {
                     "edgeRule": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
+                        "type": ["object", "null"],
                         "anyOf": [
                             {
                                 "type": "object",
-                                "required": [
-                                    "type",
-                                    "count"
-                                ],
+                                "required": ["type", "count"],
                                 "properties": {
                                     "type": {
                                         "const": "count"
@@ -31,10 +23,7 @@
                             },
                             {
                                 "type": "object",
-                                "required": [
-                                    "type",
-                                    "count"
-                                ],
+                                "required": ["type", "count"],
                                 "properties": {
                                     "type": {
                                         "const": "groups"
@@ -48,10 +37,7 @@
                             },
                             {
                                 "type": "object",
-                                "required": [
-                                    "type",
-                                    "groups"
-                                ],
+                                "required": ["type", "groups"],
                                 "properties": {
                                     "type": {
                                         "const": "nonogram"
@@ -89,7 +75,7 @@
                                 "required": ["type", "state"],
                                 "properties": {
                                     "type": {
-                                        "const": "forced",
+                                        "const": "forced"
                                     },
                                     "state": {
                                         "type": "boolean"
@@ -100,12 +86,7 @@
                     }
                 },
                 "type": "object",
-                "required": [
-                    "year",
-                    "month",
-                    "day",
-                    "puzzles"
-                ],
+                "required": ["year", "month", "day", "puzzles"],
                 "properties": {
                     "year": {
                         "type": "number",
@@ -126,16 +107,11 @@
                         "type": "array",
                         "items": {
                             "type": "object",
-                            "required": [
-                                "schema"
-                            ],
+                            "required": ["schema"],
                             "properties": {
                                 "schema": {
                                     "type": "object",
-                                    "required": [
-                                        "width",
-                                        "height"
-                                    ],
+                                    "required": ["width", "height"],
                                     "properties": {
                                         "width": {
                                             "type": "number",
@@ -163,7 +139,11 @@
                                             "type": "array",
                                             "items": {
                                                 "type": "object",
-                                                "required": ["row", "column", "rule"],
+                                                "required": [
+                                                    "row",
+                                                    "column",
+                                                    "rule"
+                                                ],
                                                 "properties": {
                                                     "row": {
                                                         "type": "number"
