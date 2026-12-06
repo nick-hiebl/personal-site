@@ -1,5 +1,5 @@
 export const GAME_ACTIVITY = {
-    activity: 'word-describer' as const
+	activity: 'word-describer' as const,
 }
 
 export type GameActivity = { activity: 'word-describer' }

@@ -1,71 +1,72 @@
 .message-box {
-    max-height: 80vh;
-    height: 400px;
-    overflow-y: scroll;
-    background-color: var(--background-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    scrollbar-width: none;
+	max-height: 80vh;
+	height: 400px;
+	overflow-y: scroll;
+	background-color: var(--background-surface);
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	scrollbar-width: none;
 }
 
 .message-box ul {
-    list-style-type: none;
-    padding: 4px;
-    margin: 0;
+	list-style-type: none;
+	padding: 4px;
+	margin: 0;
 }
 
-.message[data-error=true] {
-    color: var(--color-text-error);
+.message[data-error='true'] {
+	color: var(--color-text-error);
 }
 
-.message[data-me=true] .author {
-    color: var(--accent);
+.message[data-me='true'] .author {
+	color: var(--accent);
 }
 
-.input-row, .input-bar {
-    width: 100%;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: end;
+.input-row,
+.input-bar {
+	width: 100%;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: end;
 }
 
 .input-row {
-    padding-top: 8px;
+	padding-top: 8px;
 }
 
 .input-bar {
-    border: 1px solid var(--color-border);
-    height: 32px;
-    padding-inline-start: 2px;
-    padding-inline-end: 4px;
-    border-radius: 16px;
-    gap: 4px;
+	border: 1px solid var(--color-border);
+	height: 32px;
+	padding-inline-start: 2px;
+	padding-inline-end: 4px;
+	border-radius: 16px;
+	gap: 4px;
 }
 
 .input-bar input {
-    flex-grow: 1;
-    height: 24px;
-    border-radius: 16px;
-    padding-inline: 6px;
-    border: none;
-    outline: none;
+	flex-grow: 1;
+	height: 24px;
+	border-radius: 16px;
+	padding-inline: 6px;
+	border: none;
+	outline: none;
 }
 
 .input-bar button {
-    background-color: var(--accent);
-    color: white;
-    border: none;
-    border-radius: 50%;
-    aspect-ratio: 1;
-    height: 24px;
-    line-height: 24px;
+	background-color: var(--accent);
+	color: white;
+	border: none;
+	border-radius: 50%;
+	aspect-ratio: 1;
+	height: 24px;
+	line-height: 24px;
 }
 
 .input-bar input:disabled {
-    cursor: not-allowed;
+	cursor: not-allowed;
 }
 
 .input-bar button:disabled {
-    cursor: not-allowed;
+	cursor: not-allowed;
 }

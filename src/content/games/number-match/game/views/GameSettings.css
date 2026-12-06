@@ -1,3 +1,3 @@
 .error {
-    color: light-dark(var(--R700), var(--R400));
+	color: light-dark(var(--R700), var(--R400));
 }

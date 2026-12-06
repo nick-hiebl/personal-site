@@ -4,18 +4,18 @@ import type { Socket } from 'socket.io-client'
 import type { GameStateOutput } from './types'
 
 type EverythingProps = {
-    output: GameStateOutput
-    socket: Socket
+	output: GameStateOutput
+	socket: Socket
 }
 
 export const GameContext = createContext<EverythingProps | null>(null)
 
 export const useGameContext = (): EverythingProps => {
-    const context = useContext(GameContext)
+	const context = useContext(GameContext)
 
-    if (!context) {
-        throw new Error('Could not find context')
-    }
+	if (!context) {
+		throw new Error('Could not find context')
+	}
 
-    return context
+	return context
 }

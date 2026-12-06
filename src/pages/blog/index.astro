@@ -7,10 +7,8 @@ import FormattedDate from '../../components/FormattedDate.astro'
 import Header from '../../components/Header.astro'
 
 const posts = (await getCollection('blog'))
-	.filter(post => !post.data.unlisted)
-	.sort(
-		(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-	)
+	.filter((post) => !post.data.unlisted)
+	.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
 ---
 
 <!doctype html>
@@ -61,18 +59,16 @@ const posts = (await getCollection('blog'))
 			<p>These are some of my blog posts!</p>
 			<section>
 				<ul>
-					{
-						posts.map((post) => (
-							<li>
-								<a href={`/blog/${post.id}/`}>
-									<h4 class="title">{post.data.title}</h4>
-									<p class="date">
-										<FormattedDate date={post.data.pubDate} />
-									</p>
-								</a>
-							</li>
-						))
-					}
+					{posts.map((post) => (
+						<li>
+							<a href={`/blog/${post.id}/`}>
+								<h4 class="title">{post.data.title}</h4>
+								<p class="date">
+									<FormattedDate date={post.data.pubDate} />
+								</p>
+							</a>
+						</li>
+					))}
 				</ul>
 			</section>
 		</main>

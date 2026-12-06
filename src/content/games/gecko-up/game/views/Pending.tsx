@@ -1,24 +1,26 @@
 import { useGameContext } from '../context'
 
 export const Pending = () => {
-    const { output, socket } = useGameContext()
+	const { output, socket } = useGameContext()
 
-    if (output.state.state !== 'pending') {
-        return null
-    }
+	if (output.state.state !== 'pending') {
+		return null
+	}
 
-    return (
-        <section>
-            <label>
-                <input
-                    type="checkbox"
-                    onChange={event => {
-                        socket.emit('ready', { isReady: event.currentTarget.checked })
-                    }}
-                    checked={output.state.readyPlayers.includes(output.yourId)}
-                />
-                Ready up
-            </label>
-        </section>
-    )
+	return (
+		<section>
+			<label>
+				<input
+					type="checkbox"
+					onChange={(event) => {
+						socket.emit('ready', {
+							isReady: event.currentTarget.checked,
+						})
+					}}
+					checked={output.state.readyPlayers.includes(output.yourId)}
+				/>
+				Ready up
+			</label>
+		</section>
+	)
 }

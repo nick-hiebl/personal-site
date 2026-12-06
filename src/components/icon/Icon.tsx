@@ -1,66 +1,70 @@
 type Props = {
-    width: string
+	width: string
 }
 
 export const SheepIcon = ({ width }: Props) => {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width={width} viewBox="0 0 512 512">
-            <defs>
-                <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stop-color="#81B5F8" />
-                    <stop offset="100%" stop-color="#F9E9C3" />
-                </linearGradient>
-            </defs>
-            <rect
-                rx="128"
-                x="0"
-                y="0"
-                width="512"
-                height="512"
-                fill="url(#sky)"
-            />
-            <path
-                d="
+	return (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width={width}
+			viewBox="0 0 512 512"
+		>
+			<defs>
+				<linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+					<stop offset="0%" stop-color="#81B5F8" />
+					<stop offset="100%" stop-color="#F9E9C3" />
+				</linearGradient>
+			</defs>
+			<rect
+				rx="128"
+				x="0"
+				y="0"
+				width="512"
+				height="512"
+				fill="url(#sky)"
+			/>
+			<path
+				d="
             M 148,88
             L 154,190
         "
-                stroke-linecap="round"
-                stroke-width="20"
-                stroke="black"
-                fill="none"
-            />
-            <path
-                d="
+				stroke-linecap="round"
+				stroke-width="20"
+				stroke="black"
+				fill="none"
+			/>
+			<path
+				d="
             M 202,59
             L 203,190
         "
-                stroke-linecap="round"
-                stroke-width="21"
-                stroke="black"
-                fill="none"
-            />
-            <path
-                d="
+				stroke-linecap="round"
+				stroke-width="21"
+				stroke="black"
+				fill="none"
+			/>
+			<path
+				d="
             M 337,88
             L 335,190
         "
-                stroke-linecap="round"
-                stroke-width="20"
-                stroke="black"
-                fill="none"
-            />
-            <path
-                d="
+				stroke-linecap="round"
+				stroke-width="20"
+				stroke="black"
+				fill="none"
+			/>
+			<path
+				d="
             M 395,63
             L 409,190
         "
-                stroke-linecap="round"
-                stroke-width="21"
-                stroke="black"
-                fill="none"
-            />
-            <path
-                d="
+				stroke-linecap="round"
+				stroke-width="21"
+				stroke="black"
+				fill="none"
+			/>
+			<path
+				d="
             M 155,162
             C 176,142
                 205,132
@@ -122,14 +126,14 @@ export const SheepIcon = ({ width }: Props) => {
                 155,162
             Z
         "
-                stroke="black"
-                stroke-width="10"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                fill="white"
-            />
-            <path
-                d="
+				stroke="black"
+				stroke-width="10"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				fill="white"
+			/>
+			<path
+				d="
             M 140,380
             Q 99,387
                 48,380
@@ -148,35 +152,25 @@ export const SheepIcon = ({ width }: Props) => {
                 140,380
             Z
         "
-                stroke="black"
-                stroke-width="10"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                fill="#FCE9C2"
-            />
-            <circle
-                cx="58"
-                cy="363"
-                r="6"
-                fill="black"
-            />
-            <circle
-                cx="88"
-                cy="365"
-                r="6.2"
-                fill="black"
-            />
-            <path
-                d="
+				stroke="black"
+				stroke-width="10"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				fill="#FCE9C2"
+			/>
+			<circle cx="58" cy="363" r="6" fill="black" />
+			<circle cx="88" cy="365" r="6.2" fill="black" />
+			<path
+				d="
             M 50,335
             Q 75,325
                 92,337
         "
-                stroke="black"
-                stroke-width="9"
-                stroke-linecap="round"
-                fill="none"
-            />
-        </svg>
-    )
+				stroke="black"
+				stroke-width="9"
+				stroke-linecap="round"
+				fill="none"
+			/>
+		</svg>
+	)
 }

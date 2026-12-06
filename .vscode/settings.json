@@ -1,189 +1,169 @@
 {
-    "json.schemas": [
-        {
-            "fileMatch": [
-                "/src/content/grid-game-daily/**/*.json"
-            ],
-            "schema": {
-                "$defs": {
-                    "edgeRule": {
-                        "type": [
-                            "object",
-                            "null"
-                        ],
-                        "anyOf": [
-                            {
-                                "type": "object",
-                                "required": [
-                                    "type",
-                                    "count"
-                                ],
-                                "properties": {
-                                    "type": {
-                                        "const": "count"
-                                    },
-                                    "count": {
-                                        "type": "number",
-                                        "minimum": 0,
-                                        "maximum": 16
-                                    }
-                                }
-                            },
-                            {
-                                "type": "object",
-                                "required": [
-                                    "type",
-                                    "count"
-                                ],
-                                "properties": {
-                                    "type": {
-                                        "const": "groups"
-                                    },
-                                    "count": {
-                                        "type": "number",
-                                        "minimum": 1,
-                                        "maximum": 7
-                                    }
-                                }
-                            },
-                            {
-                                "type": "object",
-                                "required": [
-                                    "type",
-                                    "groups"
-                                ],
-                                "properties": {
-                                    "type": {
-                                        "const": "nonogram"
-                                    },
-                                    "groups": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "number",
-                                            "minimum": 1,
-                                            "maximum": 16
-                                        }
-                                    }
-                                }
-                            },
-                            {
-                                "type": "object",
-                                "required": ["type"],
-                                "properties": {
-                                    "type": {
-                                        "const": "takuzu"
-                                    }
-                                }
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
-                    },
-                    "cellRule": {
-                        "type": "object",
-                        "required": ["type"],
-                        "anyOf": [
-                            {
-                                "type": "object",
-                                "required": ["type", "state"],
-                                "properties": {
-                                    "type": {
-                                        "const": "forced",
-                                    },
-                                    "state": {
-                                        "type": "boolean"
-                                    }
-                                }
-                            }
-                        ]
-                    }
-                },
-                "type": "object",
-                "required": [
-                    "year",
-                    "month",
-                    "day",
-                    "puzzles"
-                ],
-                "properties": {
-                    "year": {
-                        "type": "number",
-                        "minimum": 2026,
-                        "maximum": 2050
-                    },
-                    "month": {
-                        "type": "number",
-                        "minimum": 1,
-                        "maximum": 12
-                    },
-                    "day": {
-                        "type": "number",
-                        "minimum": 1,
-                        "maximum": 31
-                    },
-                    "puzzles": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "required": [
-                                "schema"
-                            ],
-                            "properties": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": [
-                                        "width",
-                                        "height"
-                                    ],
-                                    "properties": {
-                                        "width": {
-                                            "type": "number",
-                                            "minimum": 1,
-                                            "maximum": 16
-                                        },
-                                        "height": {
-                                            "type": "number",
-                                            "minimum": 1,
-                                            "maximum": 16
-                                        },
-                                        "verticalEdgeRules": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/$defs/edgeRule"
-                                            }
-                                        },
-                                        "horizontalEdgeRules": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/$defs/edgeRule"
-                                            }
-                                        },
-                                        "cellRules": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "required": ["row", "column", "rule"],
-                                                "properties": {
-                                                    "row": {
-                                                        "type": "number"
-                                                    },
-                                                    "column": {
-                                                        "type": "number"
-                                                    },
-                                                    "rule": {
-                                                        "$ref": "#/$defs/cellRule"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    ]
+	"json.schemas": [
+		{
+			"fileMatch": ["/src/content/grid-game-daily/**/*.json"],
+			"schema": {
+				"$defs": {
+					"edgeRule": {
+						"type": ["object", "null"],
+						"anyOf": [
+							{
+								"type": "object",
+								"required": ["type", "count"],
+								"properties": {
+									"type": {
+										"const": "count"
+									},
+									"count": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 16
+									}
+								}
+							},
+							{
+								"type": "object",
+								"required": ["type", "count"],
+								"properties": {
+									"type": {
+										"const": "groups"
+									},
+									"count": {
+										"type": "number",
+										"minimum": 1,
+										"maximum": 7
+									}
+								}
+							},
+							{
+								"type": "object",
+								"required": ["type", "groups"],
+								"properties": {
+									"type": {
+										"const": "nonogram"
+									},
+									"groups": {
+										"type": "array",
+										"items": {
+											"type": "number",
+											"minimum": 1,
+											"maximum": 16
+										}
+									}
+								}
+							},
+							{
+								"type": "object",
+								"required": ["type"],
+								"properties": {
+									"type": {
+										"const": "takuzu"
+									}
+								}
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"cellRule": {
+						"type": "object",
+						"required": ["type"],
+						"anyOf": [
+							{
+								"type": "object",
+								"required": ["type", "state"],
+								"properties": {
+									"type": {
+										"const": "forced"
+									},
+									"state": {
+										"type": "boolean"
+									}
+								}
+							}
+						]
+					}
+				},
+				"type": "object",
+				"required": ["year", "month", "day", "puzzles"],
+				"properties": {
+					"year": {
+						"type": "number",
+						"minimum": 2026,
+						"maximum": 2050
+					},
+					"month": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 12
+					},
+					"day": {
+						"type": "number",
+						"minimum": 1,
+						"maximum": 31
+					},
+					"puzzles": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": ["schema"],
+							"properties": {
+								"schema": {
+									"type": "object",
+									"required": ["width", "height"],
+									"properties": {
+										"width": {
+											"type": "number",
+											"minimum": 1,
+											"maximum": 16
+										},
+										"height": {
+											"type": "number",
+											"minimum": 1,
+											"maximum": 16
+										},
+										"verticalEdgeRules": {
+											"type": "array",
+											"items": {
+												"$ref": "#/$defs/edgeRule"
+											}
+										},
+										"horizontalEdgeRules": {
+											"type": "array",
+											"items": {
+												"$ref": "#/$defs/edgeRule"
+											}
+										},
+										"cellRules": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"required": [
+													"row",
+													"column",
+													"rule"
+												],
+												"properties": {
+													"row": {
+														"type": "number"
+													},
+													"column": {
+														"type": "number"
+													},
+													"rule": {
+														"$ref": "#/$defs/cellRule"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	]
 }

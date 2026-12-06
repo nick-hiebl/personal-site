@@ -3,58 +3,60 @@ import { useEffect, useState } from 'react'
 import './RandomCard.css'
 
 type Props = {
-    options: string[]
-    id: string
+	options: string[]
+	id: string
 }
 
 export const createNums = (min: number, max: number) => {
-    return new Array(max - min + 1).fill(0).map((_, index) => `${index + min} / ${max}`)
+	return new Array(max - min + 1)
+		.fill(0)
+		.map((_, index) => `${index + min} / ${max}`)
 }
 
 export const RandomCard = ({ options }: Props) => {
-    const [value, setValue] = useState(options[0])
-    const [isLooping, setLooping] = useState(false)
+	const [value, setValue] = useState(options[0])
+	const [isLooping, setLooping] = useState(false)
 
-    useEffect(() => {
-        if (!isLooping) {
-            return
-        }
+	useEffect(() => {
+		if (!isLooping) {
+			return
+		}
 
-        let stillGoing = true
+		let stillGoing = true
 
-        const update = () => {
-            if (!stillGoing) {
-                return
-            }
+		const update = () => {
+			if (!stillGoing) {
+				return
+			}
 
-            setValue(options[Math.floor(Math.random() * options.length)])
+			setValue(options[Math.floor(Math.random() * options.length)])
 
-            requestAnimationFrame(update)
-        }
+			requestAnimationFrame(update)
+		}
 
-        requestAnimationFrame(update)
+		requestAnimationFrame(update)
 
-        return () => {
-            stillGoing = false
-        }
-    }, [isLooping])
+		return () => {
+			stillGoing = false
+		}
+	}, [isLooping])
 
-    const chooseRandomValue = () => {
-        setValue(options[Math.floor(Math.random() * options.length)])
-    }
+	const chooseRandomValue = () => {
+		setValue(options[Math.floor(Math.random() * options.length)])
+	}
 
-    return (
-        <button
-            className={isLooping ? 'random-card shake' : 'random-card'}
-            onAnimationEnd={() => {
-                setLooping(false)
-                chooseRandomValue()
-            }}
-            onClick={() => {
-                setLooping(true)
-            }}
-        >
-            {value}
-        </button>
-    )
+	return (
+		<button
+			className={isLooping ? 'random-card shake' : 'random-card'}
+			onAnimationEnd={() => {
+				setLooping(false)
+				chooseRandomValue()
+			}}
+			onClick={() => {
+				setLooping(true)
+			}}
+		>
+			{value}
+		</button>
+	)
 }

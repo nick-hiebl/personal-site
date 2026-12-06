@@ -16,135 +16,139 @@ import { StatusBar } from './views/StatusBar'
 import './game.css'
 
 type GameProps = {
-    code: string
-    onLobbyNotFound: () => void
+	code: string
+	onLobbyNotFound: () => void
 }
 
 const myToken = () => {
-    return {
-        name: localStorage.getItem('user-name') || undefined,
-        token: localStorage.getItem(NUMBER_MATCH_PASSWORD) || undefined,
-        activity: 'number-match',
-    }
+	return {
+		name: localStorage.getItem('user-name') || undefined,
+		token: localStorage.getItem(NUMBER_MATCH_PASSWORD) || undefined,
+		activity: 'number-match',
+	}
 }
 
 export const NumberMatchGame = ({ code, onLobbyNotFound }: GameProps) => {
-    const token = myToken()
+	const token = myToken()
 
-    const socket = useSocket(token, code)
-    const [state, setState] = useState<GameStateOutput | undefined>()
-    const [settings, setGameSettings] = useState<GameSettings | undefined>()
+	const socket = useSocket(token, code)
+	const [state, setState] = useState<GameStateOutput | undefined>()
+	const [settings, setGameSettings] = useState<GameSettings | undefined>()
 
-    useEffect(() => {
-        if (!socket) {
-            return
-        }
+	useEffect(() => {
+		if (!socket) {
+			return
+		}
 
-        const onGameState = (data: GameStateOutput) => {
-            setState(formatData(data))
-            localStorage.setItem(NUMBER_MATCH_PASSWORD, data.password)
-        }
+		const onGameState = (data: GameStateOutput) => {
+			setState(formatData(data))
+			localStorage.setItem(NUMBER_MATCH_PASSWORD, data.password)
+		}
 
-        const onGameSettings = (data: GameSettings) => {
-            setGameSettings(data)
-        }
+		const onGameSettings = (data: GameSettings) => {
+			setGameSettings(data)
+		}
 
-        socket.on('gameState', onGameState)
-        socket.on('gameSettings', onGameSettings)
+		socket.on('gameState', onGameState)
+		socket.on('gameSettings', onGameSettings)
 
-        socket.on('not-found', onLobbyNotFound)
+		socket.on('not-found', onLobbyNotFound)
 
-        return () => {
-            socket.off('gameState', onGameState)
-            socket.off('gameSettings', onGameSettings)
+		return () => {
+			socket.off('gameState', onGameState)
+			socket.off('gameSettings', onGameSettings)
 
-            socket.off('not-found', onLobbyNotFound)
-        }
-    }, [onLobbyNotFound, socket])
+			socket.off('not-found', onLobbyNotFound)
+		}
+	}, [onLobbyNotFound, socket])
 
-    if (!socket) {
-        return (
-            <section>
-                <h1>Loading...</h1>
-                <p>If this is up for a while: Error: NOSOCKET</p>
-            </section>
-        )
-    }
+	if (!socket) {
+		return (
+			<section>
+				<h1>Loading...</h1>
+				<p>If this is up for a while: Error: NOSOCKET</p>
+			</section>
+		)
+	}
 
-    if (!state) {
-        return (
-            <section>
-                <h1>Loading...</h1>
-                <p>Ideally you should not be seeing this for long... NOSTATE</p>
-            </section>
-        )
-    }
+	if (!state) {
+		return (
+			<section>
+				<h1>Loading...</h1>
+				<p>Ideally you should not be seeing this for long... NOSTATE</p>
+			</section>
+		)
+	}
 
-    const { players, ...stateWithoutPlayers } = state
+	const { players, ...stateWithoutPlayers } = state
 
-    return (
-        <GameContext.Provider value={{ output: state, settings, socket }}>
-            <section>
-                <div className="row-center gap-4px">
-                    <StatusBar />
-                    <MenuTrigger>
-                        {({ onClose }) => (
-                            <MenuContents onClose={onClose} />
-                        )}
-                    </MenuTrigger>
-                </div>
-                {state.state.state === 'pending' ? (
-                    <Pending code={code} />
-                ) : state.state.state === 'active' ? (
-                    <ActiveGame state={state.state} />
-                ) : state.state.state === 'complete' ? (
-                    <CompleteGame state={state.state} />
-                ) : (
-                    <div>
-                        <h1>{code}</h1>
-                        <pre>{JSON.stringify(stateWithoutPlayers, null, 2)}</pre>
-                    </div>
-                )}
-            </section>
-        </GameContext.Provider>
-    )
+	return (
+		<GameContext.Provider value={{ output: state, settings, socket }}>
+			<section>
+				<div className="row-center gap-4px">
+					<StatusBar />
+					<MenuTrigger>
+						{({ onClose }) => <MenuContents onClose={onClose} />}
+					</MenuTrigger>
+				</div>
+				{state.state.state === 'pending' ? (
+					<Pending code={code} />
+				) : state.state.state === 'active' ? (
+					<ActiveGame state={state.state} />
+				) : state.state.state === 'complete' ? (
+					<CompleteGame state={state.state} />
+				) : (
+					<div>
+						<h1>{code}</h1>
+						<pre>
+							{JSON.stringify(stateWithoutPlayers, null, 2)}
+						</pre>
+					</div>
+				)}
+			</section>
+		</GameContext.Provider>
+	)
 }
 
 type MenuContentsProps = {
-    onClose: () => void
+	onClose: () => void
 }
 
 const MenuContents = ({ onClose }: MenuContentsProps) => {
-    const { output, socket } = useGameContext()
+	const { output, socket } = useGameContext()
 
-    const currentName = output.players.find(p => p.id === output.yourId)?.name
+	const currentName = output.players.find((p) => p.id === output.yourId)?.name
 
-    return (
-        <div>
-            <h1>Menu</h1>
-            <div className="column gap-16px">
-                {output.state.state !== 'pending' && (
-                    <SetName
-                        currentName={currentName}
-                        onSetName={(newName) => {
-                            socket.emit('updateName', { name: newName })
-                        }}
-                    />
-                )}
-                {output.hostPlayerId === output.yourId && output.state.state !== 'pending' && (
-                    <div>
-                        <div>Fully reset the game? Warning, this will happen immediately.</div>
-                        <button
-                            onClick={() => {
-                                socket.emit('resetRound')
-                                onClose()
-                            }}
-                        >
-                            Reset round
-                        </button>
-                    </div>
-                )}
-            </div>
-        </div>
-    )
+	return (
+		<div>
+			<h1>Menu</h1>
+			<div className="column gap-16px">
+				{output.state.state !== 'pending' && (
+					<SetName
+						currentName={currentName}
+						onSetName={(newName) => {
+							socket.emit('updateName', { name: newName })
+						}}
+					/>
+				)}
+				{output.hostPlayerId === output.yourId &&
+					output.state.state !== 'pending' && (
+						<div>
+							<div>
+								Fully reset the game? Warning, this will happen
+								immediately.
+							</div>
+							<button
+								onClick={() => {
+									socket.emit('resetRound')
+									onClose()
+								}}
+							>
+								Reset round
+							</button>
+						</div>
+					)}
+			</div>
+		</div>
+	)
 }

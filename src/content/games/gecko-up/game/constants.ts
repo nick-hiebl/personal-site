@@ -1,5 +1,5 @@
 export const GAME_ACTIVITY = {
-    activity: 'gecko-up' as const
+	activity: 'gecko-up' as const,
 }
 
 export type GameActivity = { activity: 'gecko-up' }
