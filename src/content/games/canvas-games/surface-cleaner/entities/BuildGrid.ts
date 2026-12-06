@@ -103,6 +103,7 @@ export class BuildGridWorld {
             }
 
             if (entity) {
+                entity.delete()
                 this.buildMap.delete(entity.id)
 
                 if (isRareStructure(entity.type)) {

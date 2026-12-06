@@ -12,6 +12,7 @@ let TEXT_SIZE: { width: number; height: number } | null = null
 export class Seller implements Buildable {
     id: number
     type: 'store' = 'store'
+    private alive: boolean = true
 
     active: boolean
 
@@ -22,6 +23,14 @@ export class Seller implements Buildable {
 
     update(elapsedTime: number, game: SurfaceCleanerGame) {
         // Nothing to do currently
+    }
+
+    delete(): void {
+        this.alive = false
+    }
+
+    isAlive(): boolean {
+        return this.alive
     }
 
     draw(ctx: CanvasRenderingContext2D) {

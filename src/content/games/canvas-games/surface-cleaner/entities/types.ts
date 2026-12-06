@@ -31,10 +31,13 @@ export interface Droppable {
     accepts(type: ItemType): boolean
     hasRoom(type: ItemType): boolean
     deposit(item: Item): void
+    isAlive(): boolean
 }
 
 export type Buildable = {
-	id: number
-	type: string
-	draw(ctx: CanvasRenderingContext2D): void
+    id: number
+    type: string
+    draw(ctx: CanvasRenderingContext2D): void
+    delete(): void
+	isAlive(): boolean
 }

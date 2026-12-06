@@ -89,7 +89,7 @@ export class SurfaceCleanerGame extends GameInstance {
     store: SurfaceCleanerStore
     buildMenu: BuildMenu
 
-    isMapEnabled: boolean = false
+    isMapEnabled: boolean = true
     isMapOpen: boolean = false
     zoomLevel: number = 0.9
 

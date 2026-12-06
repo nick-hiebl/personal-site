@@ -16,6 +16,7 @@ export class Silo implements Buildable, Droppable {
     type: 'silo' = 'silo'
     payloadTime: number
     storeBeforePayload: number
+    private alive: boolean = true
 
     constructor() {
         this.store = 0
@@ -36,6 +37,14 @@ export class Silo implements Buildable, Droppable {
 
     deposit(item: Item): void {
         // Do nothing for now
+    }
+
+    delete(): void {
+        this.alive = false
+    }
+
+    isAlive(): boolean {
+        return this.alive
     }
 
     update(elapsedTime: number, game: SurfaceCleanerGame) {

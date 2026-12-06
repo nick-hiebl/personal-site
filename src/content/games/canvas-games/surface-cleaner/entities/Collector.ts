@@ -54,18 +54,22 @@ export class Collector {
         const myPos = this.chunk.scale(game.collectors.scale).add(this.position)
 
         if (this.siloTarget) {
-            movementTarget = this.moveTo(myPos, this.siloTarget, (target) => {
-                if (target.waitTime <= elapsedTime) {
-                    if (this.bundles.length === 0) {
-                        this.siloTarget = undefined
+            if (!this.siloTarget.entity.isAlive()) {
+                this.siloTarget = undefined
+            } else {
+                movementTarget = this.moveTo(myPos, this.siloTarget, (target) => {
+                    if (target.waitTime <= elapsedTime) {
+                        if (this.bundles.length === 0) {
+                            this.siloTarget = undefined
+                        } else {
+                            this.bundles.splice(0, 1)
+                            target.waitTime = CollectorSettings.interactTime
+                        }
                     } else {
-                        this.bundles.splice(0, 1)
-                        target.waitTime = CollectorSettings.interactTime
+                        target.waitTime -= elapsedTime
                     }
-                } else {
-                    target.waitTime -= elapsedTime
-                }
-            })
+                })
+            }
         } else if (this.target) {
             movementTarget = this.moveTo(myPos, this.target, (target, relativePosition) => {
                 if (target.entity.stillAssigned(this.id) === 0) {
