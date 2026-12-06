@@ -1,55 +1,61 @@
 .direction-puzzle {
-    display: grid;
-    gap: 4px;
-    grid-template-areas:
-        ". up light"
-        "left center right"
-        ". down .";
+	display: grid;
+	gap: 4px;
+	grid-template-areas:
+		'. up light'
+		'left center right'
+		'. down .';
 }
 
-.direction-phase, .direction-light, .direction-up, .direction-left, .direction-right, .direction-down, .direction-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.direction-phase,
+.direction-light,
+.direction-up,
+.direction-left,
+.direction-right,
+.direction-down,
+.direction-center {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .direction-phase {
-    grid-area: phase;
+	grid-area: phase;
 }
 
 .direction-light {
-    grid-area: light;
+	grid-area: light;
 }
 
 .direction-up {
-    grid-area: up;
-    align-items: end;
+	grid-area: up;
+	align-items: end;
 }
 
 .direction-left {
-    grid-area: left;
+	grid-area: left;
 }
 
 .direction-right {
-    grid-area: right;
+	grid-area: right;
 }
 
 .direction-down {
-    grid-area: down;
+	grid-area: down;
 }
 
 .direction-center {
-    grid-area: center;
+	grid-area: center;
 }
 
 .direction-center {
-    display: inline-flex;
-    min-width: 280px;
-    font-size: 3em;
-    background-color: var(--R600);
-    border-radius: 12px;
+	display: inline-flex;
+	min-width: 280px;
+	font-size: 3em;
+	background-color: var(--R600);
+	border-radius: 12px;
 }
 
 .direction-center.blind {
-    background-color: var(--N500);
+	background-color: var(--N500);
 }

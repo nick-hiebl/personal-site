@@ -1,23 +1,23 @@
 .info-table {
-    border-collapse: collapse;
+	border-collapse: collapse;
 }
 
 .info-table > thead > tr > th.head-cell,
 .info-table > tbody > tr > td {
-    border: 1px solid var(--color-border);
-    text-align: center;
+	border: 1px solid var(--color-border);
+	text-align: center;
 }
 
 .no-text {
-    line-height: 0;
+	line-height: 0;
 }
-
 
 .rule-section {
-    border: 2px solid var(--color-border);
-    padding: 16px;
+	border: 2px solid var(--color-border);
+	padding: 16px;
 }
 
-.row-label, .head-cell {
-    min-height: 20px;
+.row-label,
+.head-cell {
+	min-height: 20px;
 }

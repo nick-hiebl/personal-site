@@ -1,6 +1,6 @@
 import type { Vector } from '../Vector'
 
 export interface AABB {
-    position: Vector
-    size: Vector
+	position: Vector
+	size: Vector
 }

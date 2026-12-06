@@ -1,37 +1,41 @@
 export class Vector {
-    x: number
-    y: number
+	x: number
+	y: number
 
-    constructor(x: number, y: number) {
-        this.x = x
-        this.y = y
-    }
+	constructor(x: number, y: number) {
+		this.x = x
+		this.y = y
+	}
 
-    add(other: Vector): Vector {
-        return new Vector(this.x + other.x, this.y + other.y)
-    }
+	add(other: Vector): Vector {
+		return new Vector(this.x + other.x, this.y + other.y)
+	}
 
-    diff(other: Vector): Vector {
-        return new Vector(this.x - other.x, this.y - other.y)
-    }
+	diff(other: Vector): Vector {
+		return new Vector(this.x - other.x, this.y - other.y)
+	}
 
-    scale(factor: number): Vector {
-        return new Vector(this.x * factor, this.y * factor)
-    }
+	scale(factor: number): Vector {
+		return new Vector(this.x * factor, this.y * factor)
+	}
 
-    copy(): Vector {
-        return new Vector(this.x, this.y)
-    }
+	copy(): Vector {
+		return new Vector(this.x, this.y)
+	}
 
-    magnitude(): number {
-        return Math.hypot(this.x, this.y)
-    }
+	magnitude(): number {
+		return Math.hypot(this.x, this.y)
+	}
 }
 
-export const approach = (current: number, target: number, step: number): number => {
-    if (current > target) {
-        return Math.max(target, current - step)
-    } else {
-        return Math.min(target, current + step)
-    }
+export const approach = (
+	current: number,
+	target: number,
+	step: number,
+): number => {
+	if (current > target) {
+		return Math.max(target, current - step)
+	} else {
+		return Math.min(target, current + step)
+	}
 }

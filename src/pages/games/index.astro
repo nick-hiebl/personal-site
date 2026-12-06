@@ -58,21 +58,19 @@ const games = (await getCollection('games'))
 		<main>
 			<section>
 				<ul>
-					{
-						games.map((game) => (
-							<li>
-								<a
-									href={
-										game.data.url ??
-										`/games/${game.data.gameId}/`
-									}
-								>
-									<h4 class="title">{game.data.title}</h4>
-									<p>{game.data.description}</p>
-								</a>
-							</li>
-						))
-					}
+					{games.map((game) => (
+						<li>
+							<a
+								href={
+									game.data.url ??
+									`/games/${game.data.gameId}/`
+								}
+							>
+								<h4 class="title">{game.data.title}</h4>
+								<p>{game.data.description}</p>
+							</a>
+						</li>
+					))}
 				</ul>
 			</section>
 		</main>

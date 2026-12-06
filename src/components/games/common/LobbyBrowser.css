@@ -1,9 +1,9 @@
 ul.lobby-browser {
-    display: flex;
-    flex-direction: column;
+	display: flex;
+	flex-direction: column;
 }
 
 li.lobby-row {
-    background-color: var(--background-surface);
-    padding: 8px;
+	background-color: var(--background-surface);
+	padding: 8px;
 }

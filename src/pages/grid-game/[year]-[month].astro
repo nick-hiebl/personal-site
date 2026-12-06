@@ -8,50 +8,53 @@ import GridGameLayout from '../../layouts/GridGame.astro'
 type Day = CollectionEntry<'gridGameDaily'>
 
 export async function getStaticPaths() {
-    const puzzles = await getCollection('gridGameDaily')
+	const puzzles = await getCollection('gridGameDaily')
 
-    const yearMonthMap = new Map<string, Day[]>()
+	const yearMonthMap = new Map<string, Day[]>()
 
-    puzzles.forEach((entry) => {
-        const { data: { year, month } } = entry
+	puzzles.forEach((entry) => {
+		const {
+			data: { year, month },
+		} = entry
 
-        const key = `${year}-${month}`
+		const key = `${year}-${month}`
 
-        if (yearMonthMap.has(key)) {
-            yearMonthMap.get(key)!.push(entry)
-        } else {
-            yearMonthMap.set(key, [entry])
-        }
-    })
+		if (yearMonthMap.has(key)) {
+			yearMonthMap.get(key)!.push(entry)
+		} else {
+			yearMonthMap.set(key, [entry])
+		}
+	})
 
-    const entries = Array.from(yearMonthMap.entries())
+	const entries = Array.from(yearMonthMap.entries())
 
-    const staticPaths = entries.map(([yearMonthString, days]) => {
-        const [year, month] = yearMonthString.split('-')
+	const staticPaths = entries.map(([yearMonthString, days]) => {
+		const [year, month] = yearMonthString.split('-')
 
-        const sortedDays = days.slice()
-        
-        sortedDays.sort((day1, day2) => day1.data.day - day2.data.day);
+		const sortedDays = days.slice()
 
-        return {
-            params: { year, month },
-            props: { days, year, month },
-        }
-    })
+		sortedDays.sort((day1, day2) => day1.data.day - day2.data.day)
 
-    return staticPaths
+		return {
+			params: { year, month },
+			props: { days, year, month },
+		}
+	})
+
+	return staticPaths
 }
 
 type Props = {
-    days: Day[]
-    year: string
-    month: string
+	days: Day[]
+	year: string
+	month: string
 }
 
 const { days, year, month } = Astro.props
 ---
-<GridGameLayout>
-    <DailyMonthPage days={days} year={year} month={month} client:only />
 
-    <ThemeSwitcher client:only />
+<GridGameLayout>
+	<DailyMonthPage days={days} year={year} month={month} client:only />
+
+	<ThemeSwitcher client:only />
 </GridGameLayout>

@@ -6,8 +6,9 @@ import GameLayout from '../../layouts/Game.astro'
 
 const games = await getCollection('games')
 
-const game = games.find(game => game.data.gameId === 'number-match')!
+const game = games.find((game) => game.data.gameId === 'number-match')!
 ---
+
 <GameLayout {...game.data}>
 	<Game client:only />
 </GameLayout>

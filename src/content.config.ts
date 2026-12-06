@@ -34,7 +34,11 @@ const games = defineCollection({
 const edgeRuleValidator = z.union([
 	z.null(),
 	z.object({
-		type: z.union([z.literal('count'), z.literal('groups'), z.literal('inverted-groups')]),
+		type: z.union([
+			z.literal('count'),
+			z.literal('groups'),
+			z.literal('inverted-groups'),
+		]),
 		count: z.number(),
 	}),
 	z.object({
@@ -54,25 +58,38 @@ const cellRuleValidator = z.union([
 ])
 
 const gridGameDailyPuzzles = defineCollection({
-	loader: glob({ base: './src/content/grid-game-daily', pattern: '*/*/*.json' }),
+	loader: glob({
+		base: './src/content/grid-game-daily',
+		pattern: '*/*/*.json',
+	}),
 	schema: () =>
 		z.object({
 			year: z.number(),
 			month: z.number(),
 			day: z.number(),
-			puzzles: z.array(z.object({
-				schema: z.object({
-					width: z.number(),
-					height: z.number(),
-					verticalEdgeRules: z.optional(z.array(edgeRuleValidator)),
-					horizontalEdgeRules: z.optional(z.array(edgeRuleValidator)),
-					cellRules: z.optional(z.array(z.object({
-						row: z.number(),
-						column: z.number(),
-						rule: cellRuleValidator,
-					}))),
+			puzzles: z.array(
+				z.object({
+					schema: z.object({
+						width: z.number(),
+						height: z.number(),
+						verticalEdgeRules: z.optional(
+							z.array(edgeRuleValidator),
+						),
+						horizontalEdgeRules: z.optional(
+							z.array(edgeRuleValidator),
+						),
+						cellRules: z.optional(
+							z.array(
+								z.object({
+									row: z.number(),
+									column: z.number(),
+									rule: cellRuleValidator,
+								}),
+							),
+						),
+					}),
 				}),
-			})),
+			),
 		}),
 })
 

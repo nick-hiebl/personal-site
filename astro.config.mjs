@@ -8,9 +8,9 @@ import react from '@astrojs/react'
 
 // https://astro.build/config
 export default defineConfig({
-    site: 'http://site.jumpoy.com',
-    integrations: [mdx(), sitemap(), react()],
-    build: {
-        assets: 'assets',
-    },
+	site: 'http://site.jumpoy.com',
+	integrations: [mdx(), sitemap(), react()],
+	build: {
+		assets: 'assets',
+	},
 })

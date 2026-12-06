@@ -1,41 +1,43 @@
-import { useSyncExternalStore } from "react"
+import { useSyncExternalStore } from 'react'
 
 export type ExternalStore<T> = {
-    getSnapshot(): T
-    subscribe(listener: () => void): () => void
-    triggerUpdate: () => void
+	getSnapshot(): T
+	subscribe(listener: () => void): () => void
+	triggerUpdate: () => void
 }
 
-export const createExternalStore = <T>(getSnapshot: () => T): ExternalStore<T> => {
-    const listeners: (() => void)[] = []
+export const createExternalStore = <T>(
+	getSnapshot: () => T,
+): ExternalStore<T> => {
+	const listeners: (() => void)[] = []
 
-    const subscribe = (listener: () => void): () => void => {
-        listeners.push(listener)
+	const subscribe = (listener: () => void): (() => void) => {
+		listeners.push(listener)
 
-        return () => {
-            const index = listeners.findIndex(l => l === listener)
+		return () => {
+			const index = listeners.findIndex((l) => l === listener)
 
-            if (index === -1) {
-                return
-            }
+			if (index === -1) {
+				return
+			}
 
-            listeners.splice(index, 1)
-        }
-    }
+			listeners.splice(index, 1)
+		}
+	}
 
-    const triggerUpdate = () => {
-        for (const listener of listeners) {
-            listener()
-        }
-    }
+	const triggerUpdate = () => {
+		for (const listener of listeners) {
+			listener()
+		}
+	}
 
-    return {
-        subscribe,
-        getSnapshot,
-        triggerUpdate,
-    }
+	return {
+		subscribe,
+		getSnapshot,
+		triggerUpdate,
+	}
 }
 
 export const useStore = <T>(store: ExternalStore<T>) => {
-    return useSyncExternalStore(store.subscribe, store.getSnapshot)
+	return useSyncExternalStore(store.subscribe, store.getSnapshot)
 }
