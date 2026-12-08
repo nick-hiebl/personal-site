@@ -95,6 +95,7 @@ export class SurfaceCleanerGame extends GameInstance {
 	isMapEnabled: boolean = true
 	isMapOpen: boolean = false
 	zoomLevel: number = 0.9
+	isRailShown: boolean = true
 
 	constructor(canvas: HTMLCanvasElement) {
 		super(canvas)
@@ -157,6 +158,7 @@ export class SurfaceCleanerGame extends GameInstance {
 		this.listenToKey('KeyQ', this.onQPressed.bind(this))
 		this.listenToKey('KeyH', this.onHorizontalFlip.bind(this))
 		this.listenToKey('KeyV', this.onVerticalFlip.bind(this))
+		this.listenToKey('Backslash', this.onRailToggle.bind(this))
 	}
 
 	onBuildPressed() {
@@ -165,6 +167,10 @@ export class SurfaceCleanerGame extends GameInstance {
 		}
 
 		this.buildMenu.setOpen((c) => !c)
+	}
+
+	onRailToggle() {
+		this.isRailShown = !this.isRailShown
 	}
 
 	onEscPressed() {
@@ -426,7 +432,9 @@ export class SurfaceCleanerGame extends GameInstance {
 		this.ctx.fillStyle = '#0088ff'
 		drawAtPositions(this.players, 5)
 
-		this.railGrid.drawForMap(this.ctx, mapShift, zoom, screenRect)
+		if (this.isRailShown) {
+			this.railGrid.drawForMap(this.ctx, mapShift, zoom, screenRect)
+		}
 	}
 
 	draw() {
@@ -539,7 +547,9 @@ export class SurfaceCleanerGame extends GameInstance {
 			this.ctx.fillRect(22, HEIGHT - 16 - 6, 20, -capacity)
 		}
 
-		this.railGrid.draw(this.ctx, screenRect, cameraTopLeft)
+		if (this.isRailShown) {
+			this.railGrid.draw(this.ctx, screenRect, cameraTopLeft)
+		}
 
 		this.ctx.fillStyle = `#00000066`
 		this.ctx.fillRect(6, 6, 230, 40)
@@ -563,6 +573,11 @@ export class SurfaceCleanerGame extends GameInstance {
 
 		const targetPos = this.getMouseTargetPos(this.mousePos)
 		const selected = this.buildMenu.state.selected
+
+		if (selected === 'delete-rail' || isRailOption(selected)) {
+			this.isRailShown = true
+		}
+
 		if (targetPos && this.buildMenu.state.open && selected) {
 			const COSTS: Partial<Record<BuildMenuOption, number>> = {
 				robot: RobotSettings.cost,
