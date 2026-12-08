@@ -4,8 +4,10 @@ import type { Item, ItemType } from '../items/types'
 import { SiloSettings } from '../settings/SiloSettings'
 import { CELL_SIZE } from '../world/constants'
 
-import { nextEntityId } from './entity-id'
-import type { Buildable, Droppable } from './types'
+import { nextEntityId } from '../entities/entity-id'
+import type { Droppable } from '../entities/types'
+
+import type { Buildable } from './types'
 
 const ACTIVITY_RADIUS = 40
 

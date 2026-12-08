@@ -1,8 +1,8 @@
-import { Vector } from '../../core/Vector'
 import type { SurfaceCleanerGame } from '../game'
 import { CELL_SIZE } from '../world/constants'
 
-import { nextEntityId } from './entity-id'
+import { nextEntityId } from '../entities/entity-id'
+
 import type { Buildable } from './types'
 
 export const SELL_DISTANCE = 32

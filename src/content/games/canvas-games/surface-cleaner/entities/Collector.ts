@@ -1,5 +1,7 @@
 import { approach, Vector } from '../../core/Vector'
 import { spritesheet } from '../assets'
+import type { BuildGridWorld } from '../buildables/BuildGrid'
+import { Silo } from '../buildables/Silo'
 import type { ChunkWorld } from '../chunks/ChunkWorld'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
@@ -9,9 +11,7 @@ import type { Item } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
 
-import type { BuildGridWorld } from './BuildGrid'
 import { nextEntityId } from './entity-id'
-import { Silo } from './Silo'
 import type { Collectable, Droppable } from './types'
 
 type Bundle = {
