@@ -26,6 +26,10 @@ import {
 } from './world/constants'
 import { flipRail, railToShopType, rotateRail } from './world/rail-utils'
 import { RailGrid } from './world/RailGrid'
+import {
+	ExportStation,
+	ExportStationSettings,
+} from './buildables/ExportStation'
 
 const WIDTH = 1440
 const HEIGHT = 810
@@ -270,6 +274,7 @@ export class SurfaceCleanerGame extends GameInstance {
 
 		if (selected === 'delete-rail') {
 			this.railGrid.deleteStructureAt(targetPos)
+			return
 		} else if (selected === 'delete') {
 			const deletedEntity = this.buildGrid.deleteStructureAt(targetPos)
 
@@ -281,12 +286,12 @@ export class SurfaceCleanerGame extends GameInstance {
 				this.money += SiloSettings.cost
 			} else if (deletedEntity instanceof Seller) {
 				this.money += StoreSettings.cost
+			} else if (deletedEntity instanceof ExportStation) {
+				this.money += ExportStationSettings.cost
 			}
 
 			return
-		}
-
-		if (isRailOption(selected)) {
+		} else if (isRailOption(selected)) {
 			const railState = this.buildMenu.railState
 			if (railState) {
 				this.railGrid.placeStructureAt(targetPos, railState)
@@ -299,7 +304,7 @@ export class SurfaceCleanerGame extends GameInstance {
 			case 'robot':
 				break
 			default:
-				if (this.buildGrid.getStructureAt(targetPos)) {
+				if (!this.buildGrid.canPlaceStructureAt(targetPos, selected)) {
 					return
 				}
 				break
@@ -326,6 +331,12 @@ export class SurfaceCleanerGame extends GameInstance {
 					this.buildGrid.placeStructureAt(targetPos, store)
 				}
 				break
+			case 'export-station':
+				if (this.money >= ExportStationSettings.cost) {
+					this.money -= ExportStationSettings.cost
+					const exportStation = new ExportStation()
+					this.buildGrid.placeStructureAt(targetPos, exportStation)
+				}
 		}
 	}
 
@@ -629,24 +640,46 @@ export class SurfaceCleanerGame extends GameInstance {
 						railState,
 					)
 				}
+			} else if (
+				selected ===
+				'export-station' /* || selected === 'import-station' */
+			) {
+				const drawPos = bundleCenter.diff(cameraTopLeft)
+
+				const hasRoom = this.buildGrid.canPlaceStructureAt(
+					worldPos,
+					selected,
+				)
+
+				this.ctx.fillStyle = hasRoom ? 'green' : 'red'
+				const targetRadius = 40
+
+				this.ctx.beginPath()
+				this.ctx.moveTo(...drawPos.toXY())
+				this.ctx.arc(...drawPos.toXY(), targetRadius, 0, 2 * Math.PI)
+				this.ctx.fill()
+			} else if (selected === 'robot') {
+				const drawPos = targetPos.diff(cameraTopLeft)
+
+				this.ctx.fillStyle = 'blue'
+
+				const targetRadius = 5
+				this.ctx.beginPath()
+				this.ctx.arc(...drawPos.toXY(), targetRadius, 0, 2 * Math.PI)
+				this.ctx.fill()
 			} else {
 				const drawPos = worldPos.diff(cameraTopLeft)
 
-				const hasRoom = !this.buildGrid.getStructureAt(targetPos)
+				const hasRoom = this.buildGrid.canPlaceStructureAt(
+					targetPos,
+					selected,
+				)
 
 				this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
 
 				const targetRadius = selected === 'silo' ? 20 : 3
 				this.ctx.beginPath()
-				this.ctx.ellipse(
-					drawPos.x,
-					drawPos.y,
-					targetRadius,
-					targetRadius,
-					0,
-					0,
-					2 * Math.PI,
-				)
+				this.ctx.arc(...drawPos.toXY(), targetRadius, 0, 2 * Math.PI)
 				this.ctx.fill()
 			}
 		}

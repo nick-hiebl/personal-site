@@ -5,9 +5,8 @@ import { SiloSettings } from '../settings/SiloSettings'
 import { CELL_SIZE } from '../world/constants'
 
 import { nextEntityId } from '../entities/entity-id'
-import type { Droppable } from '../entities/types'
 
-import type { Buildable } from './types'
+import type { Buildable, Droppable } from './types'
 
 const ACTIVITY_RADIUS = 40
 
@@ -19,6 +18,7 @@ export class Silo implements Buildable, Droppable {
 	payloadTime: number
 	storeBeforePayload: number
 	private alive: boolean = true
+	readonly isDroppable = true
 
 	constructor() {
 		this.store = 0

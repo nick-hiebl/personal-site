@@ -3,12 +3,14 @@ import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
 import { BUNDLE_SCALE, BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
+import { STATION_CELLS } from './ExportStation'
 
-import type { Buildable } from './types'
+import type { Buildable, BuildableStructure } from './types'
 
 type BuildableData<T = Buildable> = {
 	global: IntCoord
 	cell: IntCoord
+	otherCells?: IntCoord[]
 	buildable: T
 }
 
@@ -53,6 +55,31 @@ export class BuildGridWorld {
 		return entry
 	}
 
+	canPlaceStructureAt(
+		position: Vector,
+		structureType: BuildableStructure,
+	): boolean {
+		const { global } = this.getCoordinates(position)
+
+		if (structureType === 'export-station') {
+			const grid = this.map.getCoord(global)
+
+			if (!grid) {
+				return true
+			}
+
+			for (const coord of STATION_CELLS) {
+				if (grid.getCoord(coord)) {
+					return false
+				}
+			}
+
+			return true
+		}
+
+		return !this.getStructureAt(position)
+	}
+
 	placeStructureAt(
 		position: Vector,
 		buildable: Buildable,
@@ -60,22 +87,31 @@ export class BuildGridWorld {
 	): void {
 		const { global, cell } = this.getCoordinates(position)
 
+		// Redundant IF, but I don't want to deal with overriding builds right now
+		if (!allowOverride || true) {
+			if (!this.canPlaceStructureAt(position, buildable.type)) {
+				throw Error('Overriding existing buildable at location')
+			}
+		}
+
+		const cells =
+			buildable.type === 'export-station' ? STATION_CELLS : [cell]
+
 		if (!this.map.hasCoord(global)) {
 			this.map.setCoord(global, new Map2D())
 		}
 
 		const grid = this.map.getCoord(global)!
 
-		if (grid.hasCoord(cell)) {
-			if (!allowOverride) {
-				throw Error('Overriding existing buildable at location')
-			}
-
-			this.buildMap.delete(grid.getCoord(cell)!.id)
+		for (const individualCell of cells) {
+			grid.setCoord(individualCell, buildable)
 		}
-
-		grid.setCoord(cell, buildable)
-		this.buildMap.set(buildable.id, { global, cell, buildable })
+		this.buildMap.set(buildable.id, {
+			global,
+			cell,
+			buildable,
+			otherCells: cells.length > 0 ? cells : undefined,
+		})
 
 		if (isRareStructure(buildable.type)) {
 			const type = buildable.type
@@ -100,21 +136,29 @@ export class BuildGridWorld {
 		if (grid.hasCoord(cell)) {
 			const entity = grid.getCoord(cell)
 
+			if (!entity) {
+				throw Error('Inexplicably, entity does not exist!')
+			}
+
+			const mapEntry = this.buildMap.get(entity.id)
+
 			grid.deleteCoord(cell)
+
+			mapEntry?.otherCells?.forEach((otherCell) =>
+				grid.deleteCoord(otherCell),
+			)
 
 			if (grid.isEmpty()) {
 				this.map.deleteCoord(global)
 			}
 
-			if (entity) {
-				entity.delete()
-				this.buildMap.delete(entity.id)
+			entity.delete()
+			this.buildMap.delete(entity.id)
 
-				if (isRareStructure(entity.type)) {
-					const currentList = this.rareMaps.get(entity.type)!
+			if (isRareStructure(entity.type)) {
+				const currentList = this.rareMaps.get(entity.type)!
 
-					currentList.delete(entity.id)
-				}
+				currentList.delete(entity.id)
 			}
 
 			return entity
@@ -230,7 +274,15 @@ export class BuildGridWorld {
 		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
 			ctx.translate(bundleX * BUNDLE_SCALE, bundleY * BUNDLE_SCALE)
 
+			const drawnSet = new Set()
+
 			chunk.forAll((structure, cellX, cellY) => {
+				if (drawnSet.has(structure.id)) {
+					return
+				}
+
+				drawnSet.add(structure.id)
+
 				const pos = new Vector(cellX, cellY)
 					.scale(CELL_SIZE)
 					.diff(topLeft)

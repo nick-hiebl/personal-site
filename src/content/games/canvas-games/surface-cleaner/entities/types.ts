@@ -25,11 +25,3 @@ export interface Collectable {
 	stillAssigned(id: number): number
 	draw(ctx: CanvasRenderingContext2D): void
 }
-
-export interface Droppable {
-	id: number
-	accepts(type: ItemType): boolean
-	hasRoom(type: ItemType): boolean
-	deposit(item: Item): void
-	isAlive(): boolean
-}

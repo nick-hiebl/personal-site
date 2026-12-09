@@ -1,7 +1,7 @@
 import { approach, Vector } from '../../core/Vector'
 import { spritesheet } from '../assets'
 import type { BuildGridWorld } from '../buildables/BuildGrid'
-import { Silo } from '../buildables/Silo'
+import { isDroppable, type Droppable } from '../buildables/types'
 import type { ChunkWorld } from '../chunks/ChunkWorld'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
@@ -12,7 +12,7 @@ import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
 
 import { nextEntityId } from './entity-id'
-import type { Collectable, Droppable } from './types'
+import type { Collectable } from './types'
 
 type Bundle = {
 	angle: number
@@ -34,8 +34,10 @@ export class Collector {
 	cycleTimer: number = 0
 
 	target: Target<Collectable> | undefined
-	siloTarget: Target<Droppable> | undefined
+	dropTarget: Target<Droppable> | undefined
 	bundles: Bundle[]
+
+	private tryingToEmpty = false
 
 	constructor(position: Vector, chunk: IntCoord) {
 		this.position = position
@@ -53,26 +55,33 @@ export class Collector {
 
 		const myPos = this.chunk.scale(game.collectors.scale).add(this.position)
 
-		if (this.siloTarget) {
-			if (!this.siloTarget.entity.isAlive()) {
-				this.siloTarget = undefined
+		if (this.dropTarget) {
+			const dropTarget = this.dropTarget
+			if (!dropTarget.entity.isAlive()) {
+				this.dropTarget = undefined
 			} else {
-				movementTarget = this.moveTo(
-					myPos,
-					this.siloTarget,
-					(target) => {
-						if (target.waitTime <= elapsedTime) {
-							if (this.bundles.length === 0) {
-								this.siloTarget = undefined
-							} else {
-								this.bundles.splice(0, 1)
-								target.waitTime = CollectorSettings.interactTime
-							}
+				movementTarget = this.moveTo(myPos, dropTarget, (target) => {
+					if (target.waitTime <= elapsedTime) {
+						const acceptedByTarget = (bundle: Bundle) =>
+							dropTarget.entity.accepts(bundle.item.type)
+
+						const acceptingBundles =
+							this.bundles.filter(acceptedByTarget)
+
+						if (acceptingBundles.length === 0) {
+							this.tryingToEmpty = this.bundles.length > 0
+							this.dropTarget = undefined
 						} else {
-							target.waitTime -= elapsedTime
+							const dropIndex =
+								this.bundles.findIndex(acceptedByTarget)
+
+							this.bundles.splice(dropIndex, 1)
+							target.waitTime = CollectorSettings.interactTime
 						}
-					},
-				)
+					} else {
+						target.waitTime -= elapsedTime
+					}
+				})
 			}
 		} else if (this.target) {
 			movementTarget = this.moveTo(
@@ -97,14 +106,21 @@ export class Collector {
 					}
 				},
 			)
-		} else if (this.bundles.length < CollectorSettings.carryLimit) {
+		} else if (
+			this.bundles.length >= CollectorSettings.carryLimit ||
+			this.tryingToEmpty
+		) {
+			this.dropTarget = this.findClosestDroppable(myPos, game.buildGrid)
+
+			if (!this.dropTarget) {
+				this.tryingToEmpty = false
+			}
+		} else {
 			this.target = this.findClosestCollectable(myPos, game.collectables)
 			this.target?.entity.assign(
 				this.id,
 				CollectorSettings.carryLimit - this.bundles.length,
 			)
-		} else {
-			this.siloTarget = this.findClosestSilo(myPos, game.buildGrid)
 		}
 
 		if (movementTarget) {
@@ -145,7 +161,7 @@ export class Collector {
 		return CollectorSettings.speed * Math.exp(-0.04 * this.bundles.length)
 	}
 
-	findClosestSilo(
+	findClosestDroppable(
 		myPos: Vector,
 		buildGrid: BuildGridWorld,
 	): Target<Droppable> | undefined {
@@ -154,38 +170,34 @@ export class Collector {
 
 		const nearbyRect = Rect.around(myPos, 800)
 
-		buildGrid.findStructures<Silo>(
-			nearbyRect,
-			(buildable) => buildable instanceof Silo,
-			(data) => {
-				const { pos, buildable: silo } = data
+		buildGrid.findStructures<Droppable>(nearbyRect, isDroppable, (data) => {
+			const { pos, buildable: droppable } = data
 
-				if (
-					!this.bundles.some(
-						(bundle) =>
-							silo.accepts(bundle.item.type) &&
-							silo.hasRoom(bundle.item.type),
-					)
-				) {
-					return
+			if (
+				!this.bundles.some(
+					(bundle) =>
+						droppable.accepts(bundle.item.type) &&
+						droppable.hasRoom(bundle.item.type),
+				)
+			) {
+				return
+			}
+
+			const distance = pos.diff(myPos).magnitude()
+
+			if (
+				!closest ||
+				closestDistance === undefined ||
+				distance < closestDistance
+			) {
+				closest = {
+					pos,
+					entity: droppable,
+					waitTime: CollectorSettings.interactTime,
 				}
-
-				const distance = pos.diff(myPos).magnitude()
-
-				if (
-					!closest ||
-					closestDistance === undefined ||
-					distance < closestDistance
-				) {
-					closest = {
-						pos,
-						entity: silo,
-						waitTime: CollectorSettings.interactTime,
-					}
-					closestDistance = distance
-				}
-			},
-		)
+				closestDistance = distance
+			}
+		})
 
 		return closest
 	}
@@ -336,7 +348,7 @@ class CollectorSettingsC extends Settings {
 		this.cost = 0.5
 		this.size = 8
 		this.collectRadius = 16
-		this.carryLimit = 5
+		this.carryLimit = 3
 		this.interactTime = 500
 	}
 }
