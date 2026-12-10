@@ -7,6 +7,7 @@ import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
 import type { CommonUpdate, SurfaceCleanerGame } from '../game'
+import { drawItemAtCenter } from '../items/draw'
 import type { Item } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
@@ -308,7 +309,7 @@ export class Collector {
 				).scale(13),
 			)
 
-			ctx.fillRect(pos.x - 2, pos.y - 2, 4, 4)
+			drawItemAtCenter(ctx, pos, bundle.item.type)
 		}
 	}
 }
@@ -348,7 +349,7 @@ class CollectorSettingsC extends Settings {
 		this.cost = 0.5
 		this.size = 8
 		this.collectRadius = 16
-		this.carryLimit = 3
+		this.carryLimit = 5
 		this.interactTime = 500
 	}
 }

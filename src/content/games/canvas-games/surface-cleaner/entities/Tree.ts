@@ -1,8 +1,9 @@
-import type { Vector } from '../../core/Vector'
+import { Vector } from '../../core/Vector'
 import { spritesheet } from '../assets'
 import { ChunkWorld } from '../chunks/ChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
+import { drawItemAtCenter } from '../items/draw'
 import type { Item } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
@@ -112,14 +113,12 @@ export class Tree implements Collectable {
 				continue
 			}
 
-			const x = -12 + (24 * (i + 0.5)) / this.fruits.length
+			const x = -10 + (24 * (i + 0.5)) / this.fruits.length
 
-			ctx.fillStyle = 'red'
-			ctx.fillRect(
-				this.position.x + Math.round(x),
-				this.position.y - 24,
-				3,
-				3,
+			drawItemAtCenter(
+				ctx,
+				this.position.add(new Vector(x, -23)),
+				'fruit',
 			)
 		}
 	}
