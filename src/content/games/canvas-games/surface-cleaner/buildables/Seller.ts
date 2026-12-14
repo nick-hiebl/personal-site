@@ -21,7 +21,7 @@ export class Seller implements Buildable {
 		this.active = false
 	}
 
-	update(elapsedTime: number, game: SurfaceCleanerGame) {
+	update() {
 		// Nothing to do currently
 	}
 

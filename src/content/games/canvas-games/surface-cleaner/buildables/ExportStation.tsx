@@ -1,3 +1,4 @@
+import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { nextEntityId } from '../entities/entity-id'
 import type { Item, ItemType } from '../items/types'
@@ -66,12 +67,15 @@ export class ExportStation implements Buildable, Droppable {
 				this.stored = 0
 				this.clearTime = 0
 			} else {
-				console.warn('Clear rate despite stored <= 0')
 				this.clearTime = 0
 			}
 		} else {
 			this.clearTime -= elapsedTime
 		}
+	}
+
+	getDropOffset(): Vector {
+		return new Vector(CELL_SIZE, CELL_SIZE)
 	}
 
 	assigned(id: number, type: ItemType): number {
@@ -148,6 +152,18 @@ export class ExportStation implements Buildable, Droppable {
 		ctx.fillStyle = 'green'
 		ctx.beginPath()
 		ctx.arc(CELL_SIZE, CELL_SIZE, CELL_SIZE, 0, 2 * Math.PI)
+		ctx.fill()
+
+		ctx.fillStyle = '#00000033'
+		ctx.beginPath()
+		ctx.moveTo(CELL_SIZE, CELL_SIZE)
+		ctx.arc(
+			CELL_SIZE,
+			CELL_SIZE,
+			CELL_SIZE,
+			0,
+			(2 * Math.PI * this.stored) / ExportStationSettings.capacity,
+		)
 		ctx.fill()
 	}
 }

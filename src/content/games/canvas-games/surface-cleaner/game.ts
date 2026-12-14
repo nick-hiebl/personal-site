@@ -364,6 +364,7 @@ export class SurfaceCleanerGame extends GameInstance {
 		}
 
 		this.collectables.update({ elapsedTime })
+		this.buildGrid.update({ elapsedTime, game: this })
 		this.collectors.update({ elapsedTime, game: this })
 
 		this.players.forEach((player, playerIndex) => {

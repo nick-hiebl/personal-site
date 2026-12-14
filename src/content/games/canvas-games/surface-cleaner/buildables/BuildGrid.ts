@@ -2,10 +2,11 @@ import { Vector } from '../../core/Vector'
 import { IntCoord } from '../core/IntCoord'
 import { Map2D } from '../core/Map2D'
 import type { Rect } from '../core/Rect'
+import type { SurfaceCleanerGame } from '../game'
 import { BUNDLE_SCALE, BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
 import { STATION_CELLS } from './ExportStation'
 
-import type { Buildable, BuildableStructure } from './types'
+import { isDroppable, type Buildable, type BuildableStructure } from './types'
 
 type BuildableData<T = Buildable> = {
 	global: IntCoord
@@ -209,13 +210,22 @@ export class BuildGridWorld {
 		const scaledRect = bounds.scale(1 / this.scale).floor()
 
 		this.map.forAllInRect(scaledRect, (chunk, bundleX, bundleY) => {
+			const seen = new Set()
+
 			chunk.forAll((buildable, cellX, cellY) => {
-				if (!filter(buildable)) {
+				if (!filter(buildable) || seen.has(buildable)) {
 					return
 				}
 
+				seen.add(buildable)
+
 				const global = new IntCoord(bundleX, bundleY)
 				const cell = new IntCoord(cellX, cellY)
+
+				const dropOffset =
+					isDroppable(buildable) && buildable.getDropOffset
+						? buildable.getDropOffset()
+						: new Vector(0.5, 0.5).scale(CELL_SIZE)
 
 				callback({
 					buildable,
@@ -223,11 +233,7 @@ export class BuildGridWorld {
 					cell,
 					pos: global
 						.scale(BUNDLE_SCALE)
-						.add(
-							cell
-								.scale(CELL_SIZE)
-								.add(new Vector(0.5, 0.5).scale(CELL_SIZE)),
-						),
+						.add(cell.scale(CELL_SIZE).add(dropOffset)),
 				})
 			})
 		})
@@ -352,5 +358,11 @@ export class BuildGridWorld {
 			(e) => e.type === 'store',
 			'red',
 		)
+	}
+
+	update(args: { elapsedTime: number; game: SurfaceCleanerGame }): void {
+		this.buildMap.values().forEach(({ buildable }) => {
+			buildable.update(args)
+		})
 	}
 }
