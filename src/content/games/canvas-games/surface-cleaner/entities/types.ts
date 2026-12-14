@@ -14,11 +14,11 @@ export interface Collectable {
 	/**
 	 * Returns the number of unclaimed items available for the specific user
 	 */
-	available(id: number, desiredCount: number): number
+	available(id: number, type: ItemType | '*', desiredCount: number): number
 	/**
 	 * Claims 1-desiredCount items for the specific user
 	 */
-	assign(id: number, desiredCount: number): void
+	assign(id: number, type: ItemType, desiredCount: number): void
 	/**
 	 * Checks the number of items assigned to the specific user
 	 */

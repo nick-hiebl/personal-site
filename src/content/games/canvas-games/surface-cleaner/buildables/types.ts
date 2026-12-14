@@ -1,3 +1,4 @@
+import type { SurfaceCleanerGame } from '../game'
 import type { Item, ItemType } from '../items/types'
 
 export type Buildable = {
@@ -13,11 +14,29 @@ export type BuildableStructure = 'silo' | 'store' | 'export-station'
 
 export interface Droppable extends Buildable {
 	id: number
+	update(args: { elapsedTime: number; game: SurfaceCleanerGame }): void
+	wants(): ItemType | '*'
 	accepts(type: ItemType): boolean
-	hasRoom(type: ItemType): boolean
-	deposit(item: Item): void
+	/**
+	 * Returns the amount of space that is unassigned
+	 */
+	available(): number
+	/**
+	 * Returns the amount of space that is assigned to this specific user
+	 */
+	assigned(id: number, type: ItemType): number
+	/**
+	 * Should deposit a single item on behalf of the specific user
+	 */
+	deposit(id: number, item: Item): void
+	assign(id: number, desiredCount: number): number
 	isAlive(): boolean
 	isDroppable: true
+}
+
+export type Assignment = {
+	id: number
+	remaining: number
 }
 
 export const isDroppable = (b: Buildable): b is Droppable => {

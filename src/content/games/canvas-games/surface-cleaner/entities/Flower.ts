@@ -3,7 +3,7 @@ import { spritesheet } from '../assets'
 import { ChunkWorld } from '../chunks/ChunkWorld'
 import { IntCoord } from '../core/IntCoord'
 import type { Rect } from '../core/Rect'
-import type { Item } from '../items/types'
+import type { Item, ItemType } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { chooseRandomN } from '../utils/random'
 import { BUNDLE_SCALE } from '../world/constants'
@@ -52,13 +52,23 @@ export class Flower implements Collectable {
 		}
 	}
 
-	available(_id: number, _desiredCount: number): number {
+	available(
+		_id: number,
+		itemType: ItemType | '*',
+		_desiredCount: number,
+	): number {
+		if (itemType !== 'flower' && itemType !== '*') {
+			return 0
+		}
+
 		if (!this.ready) {
 			return 0
 		}
+
 		if (this.assignment === undefined) {
 			return 1
 		}
+
 		return 0
 	}
 

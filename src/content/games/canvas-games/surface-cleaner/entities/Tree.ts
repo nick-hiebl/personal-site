@@ -4,9 +4,10 @@ import { ChunkWorld } from '../chunks/ChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
 import { Rect } from '../core/Rect'
 import { drawItemAtCenter } from '../items/draw'
-import type { Item } from '../items/types'
+import type { Item, ItemType } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SCALE } from '../world/constants'
+
 import { nextEntityId } from './entity-id'
 import type { Collectable } from './types'
 
@@ -69,7 +70,15 @@ export class Tree implements Collectable {
 		})
 	}
 
-	available(_id: number, desiredCount: number): number {
+	available(
+		_id: number,
+		itemType: ItemType | '*',
+		desiredCount: number,
+	): number {
+		if (itemType !== 'fruit' && itemType !== '*') {
+			return 0
+		}
+
 		return Math.min(
 			this.fruits.filter(
 				(fruit) => fruit.ready && fruit.assignment === undefined,
@@ -84,7 +93,11 @@ export class Tree implements Collectable {
 		).length
 	}
 
-	assign(id: number, desiredCount: number): void {
+	assign(id: number, itemType: ItemType, desiredCount: number): void {
+		if (itemType !== 'fruit') {
+			return
+		}
+
 		for (let i = 0; i < this.fruits.length && desiredCount > 0; i++) {
 			const fruit = this.fruits[i]
 

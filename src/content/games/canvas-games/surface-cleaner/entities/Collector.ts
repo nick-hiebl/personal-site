@@ -27,6 +27,11 @@ type Target<Entity> = {
 	waitTime: number
 }
 
+type Delivery = {
+	collects: Target<Collectable>[]
+	drop: Target<Droppable>
+}
+
 export class Collector {
 	position: Vector
 	id: number
@@ -34,11 +39,8 @@ export class Collector {
 
 	cycleTimer: number = 0
 
-	target: Target<Collectable> | undefined
-	dropTarget: Target<Droppable> | undefined
+	delivery: Delivery | undefined
 	bundles: Bundle[]
-
-	private tryingToEmpty = false
 
 	constructor(position: Vector, chunk: IntCoord) {
 		this.position = position
@@ -56,27 +58,54 @@ export class Collector {
 
 		const myPos = this.chunk.scale(game.collectors.scale).add(this.position)
 
-		if (this.dropTarget) {
-			const dropTarget = this.dropTarget
-			if (!dropTarget.entity.isAlive()) {
-				this.dropTarget = undefined
+		const delivery = this.delivery
+		if (delivery) {
+			if (delivery.collects.length > 0) {
+				movementTarget = this.moveTo(
+					myPos,
+					delivery.collects[0],
+					(target, relativePosition) => {
+						if (target.entity.stillAssigned(this.id) === 0) {
+							delivery.collects.splice(0, 1)
+						} else if (target.waitTime <= elapsedTime) {
+							const item = target.entity.harvest(this.id)
+							target.waitTime = CollectorSettings.interactTime
+							this.bundles.push({
+								angle: Math.max(
+									-Math.PI / 2,
+									Math.min(
+										relativePosition.x / 10,
+										Math.PI / 2,
+									),
+								),
+								velocity: 0,
+								item,
+							})
+						} else {
+							target.waitTime -= elapsedTime
+						}
+					},
+				)
 			} else {
-				movementTarget = this.moveTo(myPos, dropTarget, (target) => {
+				movementTarget = this.moveTo(myPos, delivery.drop, (target) => {
 					if (target.waitTime <= elapsedTime) {
 						const acceptedByTarget = (bundle: Bundle) =>
-							dropTarget.entity.accepts(bundle.item.type)
+							delivery.drop.entity.accepts(bundle.item.type)
 
 						const acceptingBundles =
 							this.bundles.filter(acceptedByTarget)
 
-						if (acceptingBundles.length === 0) {
-							this.tryingToEmpty = this.bundles.length > 0
-							this.dropTarget = undefined
+						if (
+							acceptingBundles.length === 0 ||
+							delivery.drop.entity.assigned(this.id, '*') === 0
+						) {
+							this.delivery = undefined
 						} else {
 							const dropIndex =
 								this.bundles.findIndex(acceptedByTarget)
 
-							this.bundles.splice(dropIndex, 1)
+							const [{ item }] = this.bundles.splice(dropIndex, 1)
+							delivery.drop.entity.deposit(this.id, item)
 							target.waitTime = CollectorSettings.interactTime
 						}
 					} else {
@@ -84,43 +113,11 @@ export class Collector {
 					}
 				})
 			}
-		} else if (this.target) {
-			movementTarget = this.moveTo(
-				myPos,
-				this.target,
-				(target, relativePosition) => {
-					if (target.entity.stillAssigned(this.id) === 0) {
-						this.target = undefined
-					} else if (target.waitTime <= elapsedTime) {
-						const item = target.entity.harvest(this.id)
-						target.waitTime = CollectorSettings.interactTime
-						this.bundles.push({
-							angle: Math.max(
-								-Math.PI / 2,
-								Math.min(relativePosition.x / 10, Math.PI / 2),
-							),
-							velocity: 0,
-							item,
-						})
-					} else {
-						target.waitTime -= elapsedTime
-					}
-				},
-			)
-		} else if (
-			this.bundles.length >= CollectorSettings.carryLimit ||
-			this.tryingToEmpty
-		) {
-			this.dropTarget = this.findClosestDroppable(myPos, game.buildGrid)
-
-			if (!this.dropTarget) {
-				this.tryingToEmpty = false
-			}
 		} else {
-			this.target = this.findClosestCollectable(myPos, game.collectables)
-			this.target?.entity.assign(
-				this.id,
-				CollectorSettings.carryLimit - this.bundles.length,
+			this.delivery = this.findDelivery(
+				myPos,
+				game.collectables,
+				game.buildGrid,
 			)
 		}
 
@@ -162,89 +159,124 @@ export class Collector {
 		return CollectorSettings.speed * Math.exp(-0.04 * this.bundles.length)
 	}
 
-	findClosestDroppable(
+	findDelivery(
 		myPos: Vector,
+		collectGrid: ChunkWorld<Collectable[]>,
 		buildGrid: BuildGridWorld,
-	): Target<Droppable> | undefined {
-		let closest: Target<Droppable> | undefined
-		let closestDistance: number | undefined
+	): Delivery | undefined {
+		let delivery: Delivery | undefined
+		let nConsidered = 0
 
-		const nearbyRect = Rect.around(myPos, 800)
+		const nearbyRect = Rect.around(myPos, 200)
 
-		buildGrid.findStructures<Droppable>(nearbyRect, isDroppable, (data) => {
+		buildGrid.findStructures(nearbyRect, isDroppable, (data) => {
 			const { pos, buildable: droppable } = data
 
-			if (
-				!this.bundles.some(
-					(bundle) =>
-						droppable.accepts(bundle.item.type) &&
-						droppable.hasRoom(bundle.item.type),
-				)
-			) {
+			const available = droppable.available()
+
+			if (available <= 0) {
 				return
 			}
 
-			const distance = pos.diff(myPos).magnitude()
+			const pickupMaxDist = 200
+			const pickupRect = Rect.around(pos, pickupMaxDist)
 
-			if (
-				!closest ||
-				closestDistance === undefined ||
-				distance < closestDistance
-			) {
-				closest = {
-					pos,
-					entity: droppable,
-					waitTime: CollectorSettings.interactTime,
-				}
-				closestDistance = distance
-			}
-		})
+			let pickupSpot: Target<Collectable> | undefined
+			let pickupDistance: number | undefined
 
-		return closest
-	}
-
-	findClosestCollectable(
-		myPos: Vector,
-		grid: ChunkWorld<Collectable[]>,
-	): Target<Collectable> | undefined {
-		let closest: Target<Collectable> | undefined
-		let closestDistance: number | undefined
-
-		const nearbyRect = Rect.around(myPos, 300)
-
-		grid.iterate(nearbyRect, (items, flowerChunk) => {
-			items.forEach((item) => {
-				if (
-					item.available(
+			collectGrid.iterate(pickupRect, (items, chunk) => {
+				items.forEach((item) => {
+					const canGetHere = item.available(
 						this.id,
-						CollectorSettings.carryLimit - this.bundles.length,
-					) === 0
-				) {
-					return
-				}
+						droppable.wants(),
+						available,
+					)
 
-				const pos = flowerChunk.scale(grid.scale).add(item.position)
-
-				const relativePosition = pos.diff(myPos)
-
-				const distance = relativePosition.magnitude()
-
-				if (
-					!closest ||
-					closestDistance === undefined ||
-					distance < closestDistance
-				) {
-					closest = {
-						entity: item,
-						pos,
-						waitTime: CollectorSettings.interactTime,
+					if (canGetHere <= 0) {
+						return
 					}
-					closestDistance = distance
-				}
+
+					const pickupPos = chunk
+						.scale(collectGrid.scale)
+						.add(item.position)
+
+					const relativePosition = pos.diff(pickupPos)
+					const distance = relativePosition.magnitude()
+
+					if (
+						pickupSpot === undefined ||
+						pickupDistance === undefined ||
+						pickupDistance > distance
+					) {
+						pickupSpot = {
+							pos: pickupPos,
+							entity: item,
+							waitTime: CollectorSettings.interactTime,
+						}
+						pickupDistance = distance
+					}
+				})
 			})
+
+			if (pickupDistance === undefined || !pickupSpot) {
+				// Could not find anywhere to collect appropriate items
+				return
+			}
+
+			// Evenly divide chances to re-roll job assignment
+			if (!delivery || Math.random() > nConsidered / (nConsidered + 1)) {
+				delivery = {
+					collects: [pickupSpot],
+					drop: {
+						pos,
+						entity: droppable,
+						waitTime: CollectorSettings.interactTime,
+					},
+				}
+			}
+			nConsidered++
 		})
 
-		return closest
+		if (delivery) {
+			const dropAvailable = Math.min(
+				CollectorSettings.carryLimit,
+				delivery.drop.entity.available(),
+			)
+			let collected = 0
+			// let assigned = delivery.drop.entity.assign(this.id, CollectorSettings.carryLimit)
+			let noneFrom: Target<Collectable> | undefined
+			for (const target of delivery.collects) {
+				if (collected >= dropAvailable) {
+					noneFrom = target
+					break
+				}
+
+				const available = target.entity.available(
+					this.id,
+					delivery.drop.entity.wants(),
+					dropAvailable - collected,
+				)
+				target.entity.assign(
+					this.id,
+					delivery.drop.entity.wants(),
+					available,
+				)
+				collected += available
+			}
+
+			if (noneFrom) {
+				const noneIndex = delivery.collects.findIndex(
+					(a) => a === noneFrom,
+				)
+				if (noneIndex >= 0) {
+					delivery.collects = delivery.collects.slice(0, noneIndex)
+				}
+			}
+
+			delivery.drop.entity.assign(this.id, collected)
+		}
+
+		return delivery
 	}
 
 	updateCarrying(velX: number, elapsedTime: number) {
