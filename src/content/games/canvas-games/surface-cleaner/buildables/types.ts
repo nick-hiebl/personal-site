@@ -16,7 +16,10 @@ export type Buildable = {
 
 export type BuildableStructure = 'silo' | 'store' | 'export-station' | 'factory'
 
-export type CollectableBuildable = Buildable & Collectable
+export type CollectableBuildable = Omit<Buildable, 'isCollectable'> &
+	Collectable & {
+		isCollectable(): true
+	}
 
 export interface Droppable extends Buildable {
 	id: number
@@ -39,7 +42,6 @@ export interface Droppable extends Buildable {
 	getDropOffset?(): Vector
 	isAlive(): boolean
 	isDroppable: true
-	isCollectable(): true
 }
 
 export type Assignment = {
