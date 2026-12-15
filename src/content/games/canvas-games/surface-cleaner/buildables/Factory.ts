@@ -1,5 +1,7 @@
+import { Vector } from '../../core/Vector'
 import { nextEntityId } from '../entities/entity-id'
 import type { Collectable } from '../entities/types'
+import { drawItemAtCenter } from '../items/draw'
 import type { Item, ItemType } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { CELL_SIZE } from '../world/constants'
@@ -204,7 +206,7 @@ export class Factory
 		ctx.arc(
 			CELL_SIZE / 4,
 			CELL_SIZE / 2,
-			CELL_SIZE / 4,
+			CELL_SIZE / 4.5,
 			0,
 			(2 * Math.PI * this.inputReady) / FactorySettings.inputCap,
 		)
@@ -216,11 +218,29 @@ export class Factory
 		ctx.arc(
 			(3 * CELL_SIZE) / 4,
 			CELL_SIZE / 2,
-			CELL_SIZE / 4,
+			CELL_SIZE / 4.5,
 			0,
 			(2 * Math.PI * this.outputReady) / FactorySettings.outputCap,
 		)
 		ctx.fill()
+
+		if (this.outputReady > 0) {
+			ctx.fillStyle = '#ffffffcc'
+			ctx.beginPath()
+			ctx.arc(
+				(3 * CELL_SIZE) / 4,
+				CELL_SIZE / 2,
+				CELL_SIZE / 8,
+				0,
+				2 * Math.PI,
+			)
+			ctx.fill()
+			drawItemAtCenter(
+				ctx,
+				new Vector((3 * CELL_SIZE) / 4, CELL_SIZE / 2),
+				'fruit',
+			)
+		}
 	}
 
 	isCollectable(): true {

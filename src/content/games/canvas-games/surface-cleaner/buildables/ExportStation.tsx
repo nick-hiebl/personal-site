@@ -175,8 +175,8 @@ class ExportStationSettingsC extends Settings {
 	constructor() {
 		super('ExportStation')
 		this.cost = 100
-		this.capacity = 6
-		this.clearRate = 1_000
+		this.capacity = 20
+		this.clearRate = 2_000
 	}
 }
 

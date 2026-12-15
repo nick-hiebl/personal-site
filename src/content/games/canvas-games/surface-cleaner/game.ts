@@ -669,7 +669,7 @@ export class SurfaceCleanerGame extends GameInstance {
 					selected,
 				)
 
-				this.ctx.fillStyle = hasRoom ? 'green' : 'red'
+				this.ctx.fillStyle = hasRoom ? 'green' : '#ff000088'
 				const targetRadius = 40
 
 				this.ctx.beginPath()
@@ -700,7 +700,7 @@ export class SurfaceCleanerGame extends GameInstance {
 				}
 
 				this.ctx.fillStyle =
-					canAfford && hasRoom ? COLORS[selected] : 'red'
+					canAfford && hasRoom ? COLORS[selected] : '#ff000088'
 
 				const targetRadius = 20
 				this.ctx.beginPath()
