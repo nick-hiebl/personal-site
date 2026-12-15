@@ -70,7 +70,7 @@ export class Tree implements Collectable {
 		})
 	}
 
-	available(
+	itemsAvailable(
 		_id: number,
 		itemType: ItemType | '*',
 		desiredCount: number,
@@ -93,7 +93,7 @@ export class Tree implements Collectable {
 		).length
 	}
 
-	assign(id: number, itemType: ItemType, desiredCount: number): void {
+	assignItems(id: number, itemType: ItemType, desiredCount: number): void {
 		if (itemType !== 'fruit') {
 			return
 		}

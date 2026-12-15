@@ -1,7 +1,8 @@
 import { approach, Vector } from '../../core/Vector'
 import { spritesheet } from '../assets'
 import type { BuildGridWorld } from '../buildables/BuildGrid'
-import { isDroppable, type Droppable } from '../buildables/types'
+import { Factory } from '../buildables/Factory'
+import { isCollectable, isDroppable, type Droppable } from '../buildables/types'
 import type { ChunkWorld } from '../chunks/ChunkWorld'
 import { EntityChunkWorld } from '../chunks/EntityChunkWorld'
 import type { IntCoord } from '../core/IntCoord'
@@ -172,7 +173,10 @@ export class Collector {
 		buildGrid.findStructures(nearbyRect, isDroppable, (data) => {
 			const { pos, buildable: droppable } = data
 
-			const available = droppable.available()
+			const available = Math.min(
+				droppable.available(),
+				CollectorSettings.carryLimit,
+			)
 
 			if (available <= 0) {
 				return
@@ -184,37 +188,49 @@ export class Collector {
 			let pickupSpot: Target<Collectable> | undefined
 			let pickupDistance: number | undefined
 
+			const processCollectable = (
+				item: Collectable,
+				position: Vector,
+			) => {
+				const canGetHere = item.itemsAvailable(
+					this.id,
+					droppable.wants(),
+					available,
+				)
+
+				if (canGetHere <= 0) {
+					return
+				}
+
+				const distance =
+					pos.diff(position).magnitude() +
+					myPos.diff(position).magnitude()
+
+				if (
+					pickupSpot === undefined ||
+					pickupDistance === undefined ||
+					pickupDistance > distance
+				) {
+					pickupSpot = {
+						pos: position,
+						entity: item,
+						waitTime: CollectorSettings.interactTime,
+					}
+					pickupDistance = distance
+				}
+			}
+
+			buildGrid.findStructures(nearbyRect, isCollectable, (data) => {
+				processCollectable(data.buildable, data.pos)
+			})
+
 			collectGrid.iterate(pickupRect, (items, chunk) => {
 				items.forEach((item) => {
-					const canGetHere = item.available(
-						this.id,
-						droppable.wants(),
-						available,
-					)
-
-					if (canGetHere <= 0) {
-						return
-					}
-
 					const pickupPos = chunk
 						.scale(collectGrid.scale)
 						.add(item.position)
 
-					const relativePosition = pos.diff(pickupPos)
-					const distance = relativePosition.magnitude()
-
-					if (
-						pickupSpot === undefined ||
-						pickupDistance === undefined ||
-						pickupDistance > distance
-					) {
-						pickupSpot = {
-							pos: pickupPos,
-							entity: item,
-							waitTime: CollectorSettings.interactTime,
-						}
-						pickupDistance = distance
-					}
+					processCollectable(item, pickupPos)
 				})
 			})
 
@@ -251,12 +267,12 @@ export class Collector {
 					break
 				}
 
-				const available = target.entity.available(
+				const available = target.entity.itemsAvailable(
 					this.id,
 					delivery.drop.entity.wants(),
 					dropAvailable - collected,
 				)
-				target.entity.assign(
+				target.entity.assignItems(
 					this.id,
 					delivery.drop.entity.wants(),
 					available,

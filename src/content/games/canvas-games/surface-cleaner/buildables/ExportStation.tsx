@@ -5,7 +5,7 @@ import type { Item, ItemType } from '../items/types'
 import { Settings } from '../settings/Settings'
 import { BUNDLE_SIZE, CELL_SIZE } from '../world/constants'
 
-import type { Assignment, Buildable, Droppable } from './types'
+import type { Assignment, Droppable } from './types'
 
 const getStationCells = (): IntCoord[] => {
 	const left = Math.floor(BUNDLE_SIZE / 2) - 1
@@ -20,7 +20,7 @@ const getStationCells = (): IntCoord[] => {
 
 export const STATION_CELLS: IntCoord[] = getStationCells()
 
-export class ExportStation implements Buildable, Droppable {
+export class ExportStation implements Droppable {
 	id: number
 	type: 'export-station' = 'export-station'
 	readonly isDroppable = true
@@ -121,7 +121,6 @@ export class ExportStation implements Buildable, Droppable {
 			console.log(this.assignments)
 		}
 
-		// Do nothing for now
 		const relevantAssignmentIndex = this.assignments.findIndex(
 			(a) => a.id === id,
 		)

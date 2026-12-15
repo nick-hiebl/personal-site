@@ -1,5 +1,7 @@
 import { createExternalStore, type ExternalStore } from '../core/external-store'
 
+import { ExportStationSettings } from './buildables/ExportStation'
+import { FactorySettings } from './buildables/Factory'
 import type { BuildableStructure } from './buildables/types'
 import { RobotSettings } from './settings/RobotSettings'
 import { SiloSettings } from './settings/SiloSettings'
@@ -60,7 +62,8 @@ const OPTIONS: [BuildMenuOption, number][] = [
 	['robot', RobotSettings.cost],
 	['silo', SiloSettings.cost],
 	['store', StoreSettings.cost],
-	['export-station', 5],
+	['export-station', ExportStationSettings.cost],
+	['factory', FactorySettings.cost],
 	...RAIL_OPTIONS.map<[BuildMenuOption, number]>((option) => [option, 0]),
 	['delete', 0],
 	['delete-rail', 0],

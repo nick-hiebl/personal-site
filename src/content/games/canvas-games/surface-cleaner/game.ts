@@ -30,6 +30,7 @@ import {
 	ExportStation,
 	ExportStationSettings,
 } from './buildables/ExportStation'
+import { Factory, FactorySettings } from './buildables/Factory'
 
 const WIDTH = 1440
 const HEIGHT = 810
@@ -288,6 +289,10 @@ export class SurfaceCleanerGame extends GameInstance {
 				this.money += StoreSettings.cost
 			} else if (deletedEntity instanceof ExportStation) {
 				this.money += ExportStationSettings.cost
+			} else if (deletedEntity instanceof Factory) {
+				this.money += FactorySettings.cost
+			} else {
+				console.warn('Deleting un-supported structure, missing refund')
 			}
 
 			return
@@ -337,6 +342,17 @@ export class SurfaceCleanerGame extends GameInstance {
 					const exportStation = new ExportStation()
 					this.buildGrid.placeStructureAt(targetPos, exportStation)
 				}
+				break
+			case 'factory':
+				if (this.money >= FactorySettings.cost) {
+					this.money -= FactorySettings.cost
+					const factory = new Factory()
+					this.buildGrid.placeStructureAt(targetPos, factory)
+				}
+				break
+			default:
+				console.warn(`Tried placing some entity: '${selected}'`)
+				break
 		}
 	}
 
@@ -595,6 +611,7 @@ export class SurfaceCleanerGame extends GameInstance {
 				robot: RobotSettings.cost,
 				silo: SiloSettings.cost,
 				store: StoreSettings.cost,
+				factory: FactorySettings.cost,
 			}
 			const cost = COSTS[selected] ?? 0
 			const canAfford = this.money >= cost
@@ -676,9 +693,16 @@ export class SurfaceCleanerGame extends GameInstance {
 					selected,
 				)
 
-				this.ctx.fillStyle = canAfford && hasRoom ? 'blue' : 'red'
+				const COLORS = {
+					silo: 'blue',
+					factory: '#ff00aa88',
+					store: '#ff8800aa',
+				}
 
-				const targetRadius = selected === 'silo' ? 20 : 3
+				this.ctx.fillStyle =
+					canAfford && hasRoom ? COLORS[selected] : 'red'
+
+				const targetRadius = 20
 				this.ctx.beginPath()
 				this.ctx.arc(...drawPos.toXY(), targetRadius, 0, 2 * Math.PI)
 				this.ctx.fill()

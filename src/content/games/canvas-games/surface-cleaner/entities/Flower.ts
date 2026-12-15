@@ -52,7 +52,7 @@ export class Flower implements Collectable {
 		}
 	}
 
-	available(
+	itemsAvailable(
 		_id: number,
 		itemType: ItemType | '*',
 		_desiredCount: number,
@@ -80,7 +80,7 @@ export class Flower implements Collectable {
 		return this.ready ? 1 : 0
 	}
 
-	assign(id: number): void {
+	assignItems(id: number): void {
 		this.assignment = id
 	}
 

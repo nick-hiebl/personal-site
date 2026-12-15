@@ -1,4 +1,5 @@
 import type { Vector } from '../../core/Vector'
+import type { Collectable } from '../entities/types'
 import type { SurfaceCleanerGame } from '../game'
 import type { Item, ItemType } from '../items/types'
 
@@ -10,9 +11,12 @@ export type Buildable = {
 	isAlive(): boolean
 	isDroppable?: boolean
 	update(args: { elapsedTime: number; game: SurfaceCleanerGame }): void
+	isCollectable?(): boolean
 }
 
-export type BuildableStructure = 'silo' | 'store' | 'export-station'
+export type BuildableStructure = 'silo' | 'store' | 'export-station' | 'factory'
+
+export type CollectableBuildable = Buildable & Collectable
 
 export interface Droppable extends Buildable {
 	id: number
@@ -35,6 +39,7 @@ export interface Droppable extends Buildable {
 	getDropOffset?(): Vector
 	isAlive(): boolean
 	isDroppable: true
+	isCollectable(): true
 }
 
 export type Assignment = {
@@ -44,4 +49,8 @@ export type Assignment = {
 
 export const isDroppable = (b: Buildable): b is Droppable => {
 	return !!b.isDroppable
+}
+
+export const isCollectable = (e: Buildable): e is CollectableBuildable => {
+	return e.isCollectable?.() ?? false
 }
